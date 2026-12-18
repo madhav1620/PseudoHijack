@@ -1,5 +1,5 @@
 # Pseudo Hijack | Story bible
-Phase 1.1 • Expanded review draft • Full spoilers • 19 December 2026
+Phase 1.1 • Approved • Full spoilers • 19 December 2026
 
 ## The yellow raincoat
 

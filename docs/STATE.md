@@ -1,7 +1,7 @@
 # Pseudo Hijack | 19 December 2026
-Phase 1.1 — story bible drafted. Gate 0 approved including revised timeline, Hinglish dialogue and English subtitles.
-Done — expanded story/BIBLE.md with the hearing stakes, conflicting motives, five cabin sightlines, a bilingual recording excerpt and a choice-sensitive closing image. Draft pending approval.
-Next — Gate 1.1 review. No engine installation, game code or assets started.
+Phase 1.2 — Gate 1.1 approved. Gate 1.2 awaits approval of likenesses and personalities.
+Done — seven profiles, bilingual audition lines, production briefs and cast-01.png in story. AI use logged in ASSETS.md.
+Next — review the proposed cast. No models, recordings, engine installation or game code yet.
 
 ## Checks and dependencies
 - Initial workspace empty. Git and GitHub CLI found. Blender 5.3 folder present. Accounts and purchases self-reported.
@@ -12,6 +12,6 @@ Next — Gate 1.1 review. No engine installation, game code or assets started.
 - Phase 1.1 skills game-docs, blueprint, architecture-decision-records and product-lens unavailable locally. Sequential-thinking MCP unavailable. Manual review only. No runtime tests.
 
 ## Next three tasks
-1. Get Gate 1.1 approval or revise the world and reveal.
-2. Once approved, draft the marshal and six speaking NPC profiles for 1.2.
-3. Prepare appearance briefs and portraits for Gate 1.2.
+1. Confirm Gate 1.2 character approval.
+2. After approval, map four chapters, evidence sources, decisions and consequences for 1.3.
+3. Check convergence, survival states and reachability of at least five endings in the Mermaid flowchart.
