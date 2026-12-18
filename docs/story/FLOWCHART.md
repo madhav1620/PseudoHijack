@@ -1,6 +1,6 @@
 # Pseudo Hijack | The question on the tape
 
-Phase 1.3 • Gate review • Spoilers • [Story bible](BIBLE.md) · [Cast](CHARACTERS.md)
+Phase 1.3 • Approved • Spoilers • [Story bible](BIBLE.md) · [Cast](CHARACTERS.md)
 
 Four chapters share one flight. Six binary decisions and one three-way statement produce 192 histories and seven ending families. The final statement always matters, even when someone dies. The arithmetic counts routes, not player probabilities.
 

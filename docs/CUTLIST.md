@@ -6,3 +6,7 @@ No permanent cuts approved. Keep all requested mechanics in the campaign backlog
 - Defer full voice, lip sync and final art until dialogue paths stabilize. Test one voiced scene before booking the whole cast.
 - Defer chapter flowchart UI until choice persistence is tested. Track paths on paper first.
 - If four weeks is fixed, propose one short internal demonstration and reassess duration after testing.
+
+## Gate 1.4 proposals
+
+The revised timeline supersedes the four-week release target. Keep the physical intervention and firearm threat scripted for this mission. Defer free gunplay, unrestricted melee and lethal environmental accidents because they introduce casualties outside the approved seven endings. Retain the requested systems in the backlog. Reuse two safe finishes across six approaches to contain animation cost.

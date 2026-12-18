@@ -1,7 +1,7 @@
 # Pseudo Hijack | 19 December 2026
-Phase 1.3 — Gate 1.2 approved. Gate 1.3 awaits approval of choices, deaths and endings.
-Done — story/FLOWCHART.md covers four chapters, six binary decisions, one statement and seven ending families. Design model checked 192 histories.
-Next — review the proposed decision map. No runtime or Mermaid rendering tests yet.
+Phase 1.4 — Gate 1.3 approved. Gate 1.4 awaits approval of the cabin, routes and proposed combat limits.
+Done — missions/AAJ-406.md defines one shared aircraft, four chapter objectives, six safe approaches and two fatal outcomes. Six route examples and 192 histories checked against the decision model.
+Next — mission review. No geometry, collision, AI or gameplay tests yet.
 
 ## Checks and dependencies
 - Initial workspace empty. Git and GitHub CLI found. Blender 5.3 folder present. Accounts and purchases self-reported.
@@ -12,6 +12,6 @@ Next — review the proposed decision map. No runtime or Mermaid rendering tests
 - Phase 1.1 skills game-docs, blueprint, architecture-decision-records and product-lens unavailable locally. Sequential-thinking MCP unavailable. Manual review only. No runtime tests.
 
 ## Next three tasks
-1. Obtain Gate 1.3 approval or revise choices.
-2. After approval, define mission objectives and playable cabin areas for 1.4.
-3. Document five or more resolution routes, opportunities and narrative consequences per stealth level.
+1. Obtain Gate 1.4 approval or revise the mission.
+2. After approval, document moment-to-moment, chapter and campaign loops for 1.5.
+3. Map system dependencies in the GDD and present Gate 1.5.
