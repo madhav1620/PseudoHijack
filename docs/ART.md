@@ -1,8 +1,8 @@
 # Pseudo Hijack | Art direction
 
-Gate 1.6 · Choose one base look for AAJ 406. Concept art only. All three studies show Arjun listening to Tara at row 8. The boards compare expression, clue visibility and aisle depth under the same framing. Their bottom strips belong to the presentation only.
+Gate 1.6 approved · Monsoon Blue supplies the materials and UI throughout. Chapter 1 fades from Last Light warmth into blue. Chapter 2 holds the base look. Chapter 3 cools and dims the cabin. Chapter 4 borrows Night Shift contrast with enough fill to read both aisles. Change lighting only. These row 8 concept boards include presentation swatches outside the game UI.
 
-## A · Monsoon Blue · Recommended
+## A · Monsoon Blue · Approved base
 
 ![Cool dusk window light and a warm reading light separate Tara from the navy seats.](art/monsoon-blue.png)
 
