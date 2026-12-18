@@ -1,6 +1,6 @@
 # Pseudo Hijack | 19 December 2026
 Phase 1.1 — story bible drafted. Gate 0 approved including revised timeline, Hinglish dialogue and English subtitles.
-Done — world, factions, chronology, tone, reveal and manual continuity review in story/BIBLE.md. Draft pending approval.
+Done — expanded story/BIBLE.md with the hearing stakes, conflicting motives, five cabin sightlines, a bilingual recording excerpt and a choice-sensitive closing image. Draft pending approval.
 Next — Gate 1.1 review. No engine installation, game code or assets started.
 
 ## Checks and dependencies
