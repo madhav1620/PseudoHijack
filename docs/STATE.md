@@ -1,12 +1,12 @@
 # Pseudo Hijack | 19 December 2026
-Phase 1.5 — Gate 1.4 approved including the scripted combat limits.
-Done — core loops, eight system groups, ten feature notes and proposed decision 001. See [Codex setup](TOOLS.md) for installation checks and pending connections.
-Next — Gate 1.5 approval. No engine code, playtests or live editor verification yet.
+Phase 1.6 — Gate 1.5 approved including decision 001.
+Done — [art guide](ART.md), three concept boards and asset provenance. Monsoon Blue recommended.
+Next — Gate 1.6 selection and approval. No in-engine visuals or performance tests yet.
 
 ## Constraints
 Hinglish with English subtitles. Windows PC, 15 hours weekly and zero budget. Keep the revised [schedule](INTAKE.md). Respect the 25 GB project allowance until clarified. Check editor and cache space before installing.
 
 ## Next three tasks
-1. Review the [GDD](GDD.md) and [story record](adr/001-story-record.md) for Gate 1.5.
-2. After approval, prepare three visual directions for 1.6.
-3. Present the moodboards and proposed style guide for art direction approval.
+1. Record the selected art direction on approval.
+2. After approval, draft music states, sound cues and Hinglish casting notes for 1.7.
+3. Check the bell and recording cues against the story and present Gate 1.7.

@@ -1,6 +1,6 @@
 # 001 · One story record per playthrough
 
-Status — Proposed for Gate 1.5
+Status — Accepted at Gate 1.5
 
 **Context.** A retry after helping Leela must preserve her availability. Replaying a chapter intentionally lets the player choose again.
 
