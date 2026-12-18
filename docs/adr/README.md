@@ -2,3 +2,11 @@
 
 - [000 · Planning defaults](000-intake.md) — accepted
 - [001 · One story record per playthrough](001-story-record.md) — accepted
+- [002 · A single cabin on Windows](002-rendering.md) — proposed
+- [003 · C++ owns decisions, Blueprints stage the cabin](003-runtime.md) — proposed
+- [004 · Ink authoring with an isolated Unreal adapter](004-dialogue.md) — proposed
+- [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — proposed
+
+## Gate 1.8 evidence
+
+A design-only enumeration tested 64 binary histories × three statements. At eight boundaries per history the chosen prefix was serialized as JSON, restored and recombined with the remaining decisions. All 1,536 cases retained the ending. Four chapter boundaries per history produced 768 prefix copies with a changed first choice and unchanged parent. Ending totals in order were 24, 48, 40, 12, 28, 28 and 12. This checks the model only. No Unreal binary, plugin or save file was built.

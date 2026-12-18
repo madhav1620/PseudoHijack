@@ -3,7 +3,7 @@ A single-player third-person thriller aboard a passenger flight in 2026. One mar
 
 Four chapters in one aircraft with seven endings. Hinglish dialogue and English subtitles. See [intake](INTAKE.md), [deferrals](CUTLIST.md), the [story bible](story/BIBLE.md), [cast](story/CHARACTERS.md), [decision map](story/FLOWCHART.md) and [approved mission](missions/AAJ-406.md).
 
-See the [approved lighting progression](ART.md) and [proposed sound and voice direction](AUDIO.md).
+See the [approved lighting progression](ART.md), [approved sound and voice direction](AUDIO.md) and [Gate 1.8 technical decisions](adr/README.md).
 
 ## Core loops · Approved at Gate 1.5
 

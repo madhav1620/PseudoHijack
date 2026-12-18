@@ -1,12 +1,12 @@
 # Pseudo Hijack | 19 December 2026
-Phase 1.7 — Gate 1.6 approved. Monsoon Blue base, Last Light warmth at boarding and Night Shift contrast on descent.
-Done — [audio direction](AUDIO.md), 32-second synthesized sketch, dubbing brief and cue continuity rules.
-Next — Gate 1.7 approval. Actor recordings, listening checks and gameplay mix remain pending.
+Phase 1.8 — Gate 1.7 audio direction approved. Gate 1.8 pending.
+Done — [four proposed technical decisions](adr/README.md), including rendering, module boundaries, Ink dialogue and checkpoint design.
+Next — technical approval. Editor setup, available space, plugin packaging, performance, audio playback and real save recovery remain unverified.
 
 ## Constraints
 Hinglish with English subtitles. Windows PC, 15 hours weekly and zero budget. Keep the revised [schedule](INTAKE.md). Respect the 25 GB project allowance until clarified. Check editor and cache space before installing.
 
 ## Next three tasks
-1. Review the audio sketch and approve or revise Gate 1.7.
-2. After approval, evaluate UE 5.8 rendering and module choices for 1.8.
-3. Document dialogue, state and save formats and present the technical decisions.
+1. Review decisions 002–005 for Gate 1.8.
+2. After approval, plan milestones and the playable vertical slice in Phase 1.9.
+3. Reconcile storage, schedule, risks and cuts before presenting Gate 1.

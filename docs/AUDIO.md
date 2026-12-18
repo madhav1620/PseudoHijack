@@ -1,6 +1,6 @@
 # Pseudo Hijack | What did you hear?
 
-Gate 1.7 proposal · [32-second listening sketch](audio/row-eight.wav) · [Cast](story/CHARACTERS.md) · [Story timeline](story/BIBLE.md) · [Route conditions](missions/AAJ-406.md)
+Gate 1.7 approved · [32-second listening sketch](audio/row-eight.wav) · [Cast](story/CHARACTERS.md) · [Story timeline](story/BIBLE.md) · [Route conditions](missions/AAJ-406.md)
 
 Tara hears the bell and looks down. By the time she looks up, someone else has supplied an explanation. Give the player the same clean chance to hear the bell before anyone explains it. Never score a character as guilty.
 
