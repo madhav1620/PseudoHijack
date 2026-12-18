@@ -1,2 +1,6 @@
 # Flowcharts
-Requested at intake. Show paths taken after chapters. Design pending.
+**Status:** designed
+
+Recap visited nodes and lock alternatives. Preserve the original history on chapter replay.
+
+See [mission](../missions/AAJ-406.md) and [decision rules](../story/FLOWCHART.md).
