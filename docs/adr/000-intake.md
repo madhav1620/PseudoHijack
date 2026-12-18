@@ -1,0 +1,2 @@
+# 000 | Planning defaults
+Proposed, pending Gate 0. Use one reusable cabin to reduce art, navigation and animation work. Use five outcomes with shared scenes to limit dubbing volume. Keep the sole protagonist available through the finale. Treat instinct as highlighting observed details to preserve realism. Use local Markdown as the decision record while memory MCP is unavailable. Revisit after approval and prototype timing.

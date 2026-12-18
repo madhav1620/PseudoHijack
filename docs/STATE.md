@@ -1,0 +1,17 @@
+# Pseudo Hijack | 19 December 2026
+Phase 0 — intake recorded. Gate 0 awaiting creator approval.
+Done — 20 responses captured including open items, proposed theme, scope, schedule and deferrals. Local Git initialized.
+Next — confirm languages and approval. No design phase, engine installation, game code or assets started.
+
+## Checks and dependencies
+- Initial workspace empty. Git and GitHub CLI found. Blender 5.3 folder present. Accounts and purchases self-reported.
+- Shell reports about 274 GiB free on C and 49 GiB on D. Respect 25 GB project allowance until clarified. No UE installation identified in standard locations.
+- Phase 0 skills intent-driven-development and game-docs unavailable in local skill search. Used creator questionnaire directly.
+- No connected memory MCP. Local decisions in ADR 000 are the manual record. When connected, mirror approved decisions from that file. Context7 listed in directory but disconnected. Connect it before API work. No Unreal Editor or Blender MCP available here.
+- Future manual engine setup after approval at foundation stage. In Epic Games Launcher open Unreal Engine > Library > +, select 5.8.x, Install, choose a folder on C, open Options and review required space. Omit optional symbols and unneeded target platforms. Confirm space for cache and builds before installing. Launch once to verify. See [Epic installation guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine).
+- No build or runtime tests apply to intake.
+
+## Next three tasks
+1. Resolve language choices and Gate 0 approval.
+2. After approval, draft the world, factions, timeline and tone rules for 1.1.
+3. Check the reveal against the timeline and present Gate 1.1 for approval.
