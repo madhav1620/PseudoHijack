@@ -1,5 +1,5 @@
 # Pseudo Hijack | Gate 0 intake
-19 December 2026 · Awaiting approval. Proposals are marked separately.
+19 December 2026 · Gate 0 approved, including the revised timeline.
 
 ## Vision
 1. Pseudo Hijack. A third-person psychological thriller where a flight marshal's decisions shape who survives an apparent hijacking. The climax changes the meaning of events on board.
@@ -26,10 +26,10 @@
 16. ₹0. No paid dependencies or purchases assumed.
 17. Self-ratings out of five in questionnaire order. Unreal 0, C++ 0, Blueprints 0, Blender 0, animation 0, writing 5, level design 5, art direction 0.
 18. Creator reports Fab, Mixamo, Blender, GitHub and existing purchases ready. Asset names and licences pending.
-19. Assistant writes scripts. Creator has dubbing artists. Spoken and subtitle languages pending.
+19. Assistant writes scripts. Creator has dubbing artists. Hinglish dialogue and English subtitles confirmed.
 20. Creator and assistant only for development. Voice performers contribute separately.
 
-## Recommended scope for approval
+## Approved planning scope
 One aircraft map reused in four chapters with different passenger positions, access and information. One playable marshal. Four NPC roles (passengers, cabin crew, hijackers and pilots). Limit speaking NPCs to six initially. Five endings from combinations of lives saved, corroborated evidence and trust. Rejoin branches between chapters while carrying these outcomes forward.
 
 Example to test the theme, pending approval. A witness contradicts the marshal's identification. Interrupting them saves precious time but costs a later identification. Listening opens a way to resolve the confrontation peacefully. Neither choice reveals the twist immediately.
