@@ -1,7 +1,7 @@
 # Pseudo Hijack | 19 December 2026
-Phase 1.2 — Gate 1.1 approved. Gate 1.2 awaits approval of likenesses and personalities.
-Done — seven profiles, bilingual audition lines, production briefs and cast-01.png in story. AI use logged in ASSETS.md.
-Next — review the proposed cast. No models, recordings, engine installation or game code yet.
+Phase 1.3 — Gate 1.2 approved. Gate 1.3 awaits approval of choices, deaths and endings.
+Done — story/FLOWCHART.md covers four chapters, six binary decisions, one statement and seven ending families. Design model checked 192 histories.
+Next — review the proposed decision map. No runtime or Mermaid rendering tests yet.
 
 ## Checks and dependencies
 - Initial workspace empty. Git and GitHub CLI found. Blender 5.3 folder present. Accounts and purchases self-reported.
@@ -12,6 +12,6 @@ Next — review the proposed cast. No models, recordings, engine installation or
 - Phase 1.1 skills game-docs, blueprint, architecture-decision-records and product-lens unavailable locally. Sequential-thinking MCP unavailable. Manual review only. No runtime tests.
 
 ## Next three tasks
-1. Confirm Gate 1.2 character approval.
-2. After approval, map four chapters, evidence sources, decisions and consequences for 1.3.
-3. Check convergence, survival states and reachability of at least five endings in the Mermaid flowchart.
+1. Obtain Gate 1.3 approval or revise choices.
+2. After approval, define mission objectives and playable cabin areas for 1.4.
+3. Document five or more resolution routes, opportunities and narrative consequences per stealth level.

@@ -1,6 +1,6 @@
 # Pseudo Hijack | Cast studies 01
 
-Phase 1.2 • Proposed cast • Spoilers for the [approved story bible](BIBLE.md)
+Phase 1.2 • Approved cast • Spoilers for the [approved story bible](BIBLE.md)
 
 ![Seven original character portraits in reading order](cast-01.png)
 
