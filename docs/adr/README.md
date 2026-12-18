@@ -2,10 +2,10 @@
 
 - [000 · Planning defaults](000-intake.md) — accepted
 - [001 · One story record per playthrough](001-story-record.md) — accepted
-- [002 · A single cabin on Windows](002-rendering.md) — proposed
-- [003 · C++ owns decisions, Blueprints stage the cabin](003-runtime.md) — proposed
-- [004 · Ink authoring with an isolated Unreal adapter](004-dialogue.md) — proposed
-- [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — proposed
+- [002 · A single cabin on Windows](002-rendering.md) — accepted
+- [003 · C++ owns decisions, Blueprints stage the cabin](003-runtime.md) — accepted
+- [004 · Ink authoring with an isolated Unreal adapter](004-dialogue.md) — accepted
+- [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — accepted
 
 ## Gate 1.8 evidence
 

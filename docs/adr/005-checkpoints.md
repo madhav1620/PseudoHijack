@@ -1,5 +1,5 @@
 # 005 · Versioned checkpoints and chapter forks
-Status — Proposed at Gate 1.8
+Status — Accepted at Gate 1.8
 
 ## Context
 [One story record](001-story-record.md) governs [the seven endings](../story/FLOWCHART.md). Opening a chapter deliberately can change history. Getting caught during a crossing cannot.

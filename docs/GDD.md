@@ -5,6 +5,8 @@ Four chapters in one aircraft with seven endings. Hinglish dialogue and English 
 
 See the [approved lighting progression](ART.md), [approved sound and voice direction](AUDIO.md) and [Gate 1.8 technical decisions](adr/README.md).
 
+See the [production schedule and vertical slice criteria](PLAN.md) for Gate 1.
+
 ## Core loops · Approved at Gate 1.5
 
 **Moment to moment.** Notice a sound or gesture, choose a path through the passengers, then inspect an object or question a witness. Watch who reacts and compare the answer with its source. At row 8 the bell draws Tara's eyes down. Asking what she heard preserves that distinction. Naming the coat gives her a phrase she can repeat.

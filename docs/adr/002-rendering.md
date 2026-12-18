@@ -1,5 +1,5 @@
 # 002 · A single cabin on Windows
-Status — Proposed at Gate 1.8
+Status — Accepted at Gate 1.8
 
 ## Context
 One aircraft, two aisles and four lighting states share a fixed layout. The reported PC has a 13th-gen i7, RTX 5050 with 8 GB VRAM and 16 GB RAM. [Epic’s UE 5.8 specifications](https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-and-software-specifications-for-unreal-engine?application_version=5.8) recommend 32 GB of system memory. Plan for editor pressure. No engine build or frame capture exists.

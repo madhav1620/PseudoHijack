@@ -1,5 +1,5 @@
 # 003 · C++ owns decisions, Blueprints stage the cabin
-Status — Proposed at Gate 1.8
+Status — Accepted at Gate 1.8
 
 ## Context
 The same story decision can arrive from dialogue, a timeout or a physical interaction. A montage replay must never cause a second death or revive a prop.

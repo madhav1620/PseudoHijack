@@ -1,5 +1,5 @@
 # 004 · Ink authoring with an isolated Unreal adapter
-Status — Proposed at Gate 1.8
+Status — Accepted at Gate 1.8
 
 ## Context
 Writers need reviewable Hinglish lines, English subtitles, timed choices and alternate delivery. The [Inkpot repository](https://github.com/The-Chinese-Room/Inkpot) lists an MIT licence and a UE 5.8 build update. No local compatibility test has run.
