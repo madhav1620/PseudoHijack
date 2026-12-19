@@ -1,5 +1,5 @@
 # Pseudo Hijack | Production plan
-Gate 1.9 proposal · 19 December 2026 · [GDD](GDD.md) · [Decisions](adr/README.md) · [Scope](CUTLIST.md)
+Gates 1.9 and 1 approved · 19 December 2026 baseline · [GDD](GDD.md) · [Decisions](adr/README.md) · [Scope](CUTLIST.md)
 
 **The first production question** is whether players notice how their own wording changes a witness account. Prove that at row 8 before investing in the rest of the cabin. The full campaign keeps one aircraft, four chapters, seven endings and six safe approaches. The [approved flowchart](story/FLOWCHART.md) supersedes the early five-ending estimate in [intake](INTAKE.md).
 
@@ -102,4 +102,4 @@ Deliver one Windows build containing the full first chapter, one reusable [sandb
 
 ## Gate 1 review
 
-Approve the [game design](GDD.md), [flowchart](story/FLOWCHART.md), dates, proposed exclusions and the Chapter 1 acceptance criteria together. The next authorized sub-phase after approval is 2.1 only.
+The [game design](GDD.md), [flowchart](story/FLOWCHART.md), dates, exclusions and Chapter 1 acceptance criteria were approved together. Phase 2.1 is authorized.

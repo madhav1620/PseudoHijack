@@ -10,7 +10,7 @@ No permanent cuts approved. Keep all requested mechanics in the campaign backlog
 
 The revised timeline supersedes the four-week release target. Keep the physical intervention and firearm threat scripted for this mission. Defer free gunplay, unrestricted melee and lethal environmental accidents because they introduce casualties outside the approved seven endings. Retain the requested systems in the backlog. Reuse two safe finishes across six approaches to contain animation cost.
 
-## Gate 1.9 proposals
+## Gate 1.9 approved scope
 
 Protect the witness choice, accessible cues, seven endings, all six resolution routes and a complete voiced first chapter. Replace the generic Phase 3.6 kill, drag and body-container sandbox with a restrained intervention test. Keep any QTE experiment in the narrative test scene. No extra reflex check changes F.
 
