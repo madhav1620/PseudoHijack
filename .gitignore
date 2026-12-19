@@ -1,2 +1,8 @@
 # Local Codex server paths
 /.codex/config.toml
+
+# Local Unreal build and editor output
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
