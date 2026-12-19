@@ -1,0 +1,217 @@
+#include "World/PHCharacter.h"
+#include "World/PHAisle.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+
+APHCharacter::APHCharacter()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    GetCapsuleComponent()->InitCapsuleSize(32, 90);
+    bUseControllerRotationYaw = false;
+    auto* Movement = GetCharacterMovement();
+    Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
+    Movement->SetCrouchedHalfHeight(60);
+    Movement->MaxWalkSpeed = 158;
+    Movement->MaxWalkSpeedCrouched = 86;
+    Movement->MaxStepHeight = 22;
+    Movement->bOrientRotationToMovement = true;
+    Movement->RotationRate = FRotator(0,540,0);
+    Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("Follow"));
+    Boom->SetupAttachment(RootComponent);
+    Boom->TargetArmLength = 292;
+    Boom->TargetOffset.Z = 63;
+    Boom->SocketOffset.Y = 36;
+    Boom->bUsePawnControlRotation = true;
+    auto* Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("AisleCamera"));
+    Camera->SetupAttachment(Boom);
+    Camera->FieldOfView = 82;
+    CreateBody();
+}
+
+void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
+{
+    Super::SetupPlayerInputComponent(Input);
+    auto* Enhanced = CastChecked<UEnhancedInputComponent>(Input);
+    auto* Local = CastChecked<APlayerController>(Controller)->GetLocalPlayer();
+    auto* System = Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+    if (Controls) System->RemoveMappingContext(Controls);
+    Controls = NewObject<UInputMappingContext>(this);
+    auto Action = [this](EInputActionValueType Type)
+    {
+        auto* A = NewObject<UInputAction>(Controls);
+        A->ValueType = Type;
+        return A;
+    };
+    auto* Walk = Action(EInputActionValueType::Axis2D);
+    Walk->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;
+    auto Map = [this,Walk](FKey Key, bool Y, bool Negative)
+    {
+        auto& Binding = Controls->MapKey(Walk, Key);
+        if (Negative) Binding.Modifiers.Add(NewObject<UInputModifierNegate>(Controls));
+        if (Y) Binding.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Controls));
+    };
+    Map(EKeys::W,true,false);
+    Map(EKeys::S,true,true);
+    Map(EKeys::A,false,true);
+    Map(EKeys::D,false,false);
+    auto* PadLook = Action(EInputActionValueType::Axis2D);
+    auto* Mouse = Action(EInputActionValueType::Axis2D);
+    Controls->MapKey(Walk,EKeys::Gamepad_Left2D).Modifiers.Add(NewObject<UInputModifierDeadZone>(Controls));
+    Controls->MapKey(PadLook,EKeys::Gamepad_Right2D).Modifiers.Add(NewObject<UInputModifierDeadZone>(Controls));
+    Controls->MapKey(Mouse,EKeys::Mouse2D);
+    Enhanced->BindAction(Walk,ETriggerEvent::Triggered,this,&ThisClass::Move);
+    Enhanced->BindAction(Mouse,ETriggerEvent::Triggered,this,&ThisClass::Look);
+    Enhanced->BindAction(PadLook,ETriggerEvent::Triggered,this,&ThisClass::Stick);
+    auto Button = [&](FKey Key, FKey Pad)
+    {
+        auto* A = Action(EInputActionValueType::Boolean);
+        Controls->MapKey(A,Key);
+        Controls->MapKey(A,Pad);
+        return A;
+    };
+    auto* Sprint = Button(EKeys::LeftShift,EKeys::Gamepad_LeftShoulder);
+    for (auto Event : {ETriggerEvent::Started,ETriggerEvent::Completed,ETriggerEvent::Canceled})
+        Enhanced->BindAction(Sprint,Event,this,&ThisClass::Run);
+    Enhanced->BindAction(Button(EKeys::C,EKeys::Gamepad_FaceButton_Right),ETriggerEvent::Started,this,&ThisClass::Duck);
+    Enhanced->BindAction(Button(EKeys::Q,EKeys::Gamepad_LeftTrigger),ETriggerEvent::Started,this,&ThisClass::Cover);
+    Enhanced->BindAction(Button(EKeys::SpaceBar,EKeys::Gamepad_FaceButton_Bottom),ETriggerEvent::Started,this,&ThisClass::Vault);
+    Enhanced->BindAction(Button(EKeys::E,EKeys::Gamepad_FaceButton_Left),ETriggerEvent::Started,this,&ThisClass::Interact);
+    System->AddMappingContext(Controls,0);
+}
+
+void APHCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (auto* PC = Cast<APlayerController>(Controller))
+        if (auto* System = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+            if (Controls) System->RemoveMappingContext(Controls);
+    Super::EndPlay(Reason);
+}
+
+void APHCharacter::Move(const FInputActionValue& Value)
+{
+    if (Vaulting()) return;
+    const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
+    const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
+    const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
+    if (!bCover) AddMovementInput(Direction);
+    else if (FMath::Abs(GetActorLocation().Y) < 47 || Direction.Y*GetActorLocation().Y < 0)
+        AddMovementInput(FVector::RightVector,Direction.Y);
+}
+
+void APHCharacter::Look(const FInputActionValue& Value)
+{
+    auto R = GetControlRotation();
+    auto V = Value.Get<FVector2D>();
+    R.Yaw += V.X*0.14;
+    R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch)+V.Y*0.14,-25.,12.);
+    Controller->SetControlRotation(R);
+}
+
+void APHCharacter::Stick(const FInputActionValue& Value)
+{
+    Look(FInputActionValue(Value.Get<FVector2D>() * (960.*GetWorld()->GetDeltaSeconds())));
+}
+
+void APHCharacter::Run(const FInputActionValue& Value)
+{
+    bRun = Value.Get<bool>();
+    GetCharacterMovement()->MaxWalkSpeed = bRun ? 360 : 158;
+}
+
+void APHCharacter::Duck()
+{
+    if (Vaulting()) return;
+    bCover = false;
+    if (bIsCrouched) UnCrouch(); else Crouch();
+}
+
+bool APHCharacter::NearCart() const
+{
+    const auto P = GetActorLocation();
+    return FMath::Abs(P.X-Aisle::Cart) < 148 && FMath::Abs(P.Y) < 85;
+}
+
+bool APHCharacter::NearPanel() const
+{
+    const FVector P = GetActorLocation();
+    return P.X < Aisle::Panel-40 && FVector::Dist2D(P,FVector(Aisle::Panel,0,0)) < 108;
+}
+
+void APHCharacter::Cover()
+{
+    if (Vaulting()) return;
+    if (bCover) { bCover = false; UnCrouch(); return; }
+    if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
+    auto P = GetActorLocation();
+    P.X = Aisle::Cart + (P.X < Aisle::Cart ? -69 : 69);
+    P.Y = FMath::Clamp(P.Y,-46.,46.);
+    GetCharacterMovement()->StopMovementImmediately();
+    SetActorLocation(P,true);
+    bCover = true;
+    Crouch();
+}
+
+void APHCharacter::Vault()
+{
+    if (Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
+    // Flying automatically ends crouch. Resolve the full capsule before sampling the arc.
+    UnCrouch();
+    GetCharacterMovement()->UnCrouch(false);
+    if (IsCrouched()) return;
+    LaunchPoint = GetActorLocation();
+    Landing = LaunchPoint;
+    Landing.X = Aisle::Cart + (LaunchPoint.X < Aisle::Cart ? 114 : -114);
+    Landing.Y = FMath::Clamp(Landing.Y,-50.,50.);
+    const auto* Capsule = GetCapsuleComponent();
+    if (GetWorld()->OverlapBlockingTestByChannel(Landing,FQuat::Identity,ECC_Pawn,
+        Capsule->GetCollisionShape(),FCollisionQueryParams(NAME_None,false,this))) return;
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+    SetActorRotation(FRotator(0,Landing.X > LaunchPoint.X ? 0 : 180,0));
+    bCover = false;
+    VaultTime = 0;
+}
+
+void APHCharacter::Interact()
+{
+    if (NearPanel() && !Vaulting())
+    {
+        SetActorRotation((FVector(Aisle::Panel,0,GetActorLocation().Z)-GetActorLocation()).Rotation());
+        bPanel = !bPanel;
+        Reach = 0.6f;
+    }
+}
+
+void APHCharacter::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    if (Vaulting())
+    {
+        VaultTime = FMath::Min(1.f,VaultTime+Dt/0.85f);
+        const float T = FMath::SmoothStep(0.23f,0.77f,VaultTime);
+        FVector P = FMath::Lerp(LaunchPoint,Landing,T);
+        P.Z += 87 * FMath::SmoothStep(0.f,0.23f,FMath::Min(VaultTime,1-VaultTime));
+        FHitResult Hit;
+        SetActorLocation(P,true,&Hit);
+        if (Hit.bBlockingHit || VaultTime >= 1)
+        {
+            if (Hit.bBlockingHit)
+            {
+                UE_LOG(LogTemp,Display,TEXT("Vault blocked at %.2f by %s"),VaultTime,*GetNameSafe(Hit.GetComponent()));
+                SetActorLocation(LaunchPoint);
+            }
+            VaultTime = -1;
+            GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+            UnCrouch();
+        }
+    }
+    Animate(Dt);
+}

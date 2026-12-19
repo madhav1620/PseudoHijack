@@ -17,12 +17,12 @@ function Invoke-BuildStep([string]$Name, [string]$Tool, [string[]]$Options) {
 function Test-Session([string]$Name, [string]$Tool, [string[]]$Options, [string]$Expected) {
     $log = "$logs\$Name.log"
     $arguments = $Options + @('-unattended','-nop4','-NoLiveCoding','-RenderOffscreen',"-abslog=$log")
-    if ($Name -eq 'Boot') {
+    if ($Tool -eq "$archive\Windows\PseudoHijack.exe") {
         # Wait for the packaged launcher and its game process before reading the log.
         Write-Host "Starting $Name"
         $quoted = $arguments | ForEach-Object { '"{0}"' -f $_ }
         $process = Start-Process -FilePath $Tool -ArgumentList $quoted -WindowStyle Hidden -Wait -PassThru
-        if ($process.ExitCode -ne 0) { throw "Boot exited with $($process.ExitCode). See $log" }
+        if ($process.ExitCode -ne 0) { throw "$Name exited with $($process.ExitCode). See $log" }
     } else {
         Invoke-BuildStep $Name $Tool $arguments
     }
@@ -52,4 +52,7 @@ Test-Session Boot $game @('-PHTestReload','-windowed','-ResX=1280','-ResY=720') 
 if (@(Select-String -Path "$logs\Boot.log" -SimpleMatch -Pattern 'Bringing World /Engine/Maps/Entry.Entry up for play').Count -lt 2) {
     throw 'Expected Entry to load twice'
 }
+$movement = @('-PHMovementTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720')
+Test-Session Keyboard $game $movement 'PHMovementTest: PASS'
+Test-Session Controller $game ($movement + '-PHPad') 'PHMovementTest: PASS'
 Write-Host "PASS: $game"

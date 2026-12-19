@@ -7,7 +7,8 @@
 - [004 · Ink authoring with an isolated Unreal adapter](004-dialogue.md) — accepted
 - [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — accepted
 - [006 · Windows Development verification](006-build.md) — accepted
-- [007 · Local editor automation](007-editor.md) — implemented, awaiting gate review
+- [007 · Local editor automation](007-editor.md) — accepted
+- [008 · Movement test aisle](008-movement.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

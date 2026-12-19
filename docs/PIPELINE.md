@@ -13,7 +13,9 @@ For a custom engine location, append `-Engine 'D:\UE_5.8\Engine'`. The script st
 3. Compile the game, cook Entry and stage and archive the Windows package. Check for nonempty pak and IoStore files.
 4. Launch the archived executable offscreen without passing a project file. Require two Entry loads, the [reload test](RUNTIME.md) PASS marker and a zero exit code.
 
-For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. The empty Entry map appears black. Alt+F4 closes the window. This build tests startup and in-memory state. It contains no playable aircraft or disk saves.
+5. Run the [movement route](features/movement.md) in two fresh packaged sessions. Require an explicit PHMovementTest pass for both simulated keyboard and gamepad input. A previous failed test exited with code zero, so the log marker matters.
+
+For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. Entry populates the test aisle at runtime as of Phase 3.1. Alt+F4 closes the window.
 
 ## Gate 2.5 evidence · 19 December 2026
 

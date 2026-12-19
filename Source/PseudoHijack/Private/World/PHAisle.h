@@ -1,0 +1,20 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "PHAisle.generated.h"
+
+namespace Aisle
+{
+    constexpr double Cart = 610;
+    constexpr double Panel = 1430;
+    void Build(UWorld* World);
+}
+
+UCLASS()
+class APHAisleHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+};

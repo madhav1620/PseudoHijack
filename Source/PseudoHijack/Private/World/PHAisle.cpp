@@ -1,0 +1,154 @@
+#include "World/PHAisle.h"
+#include "World/PHCharacter.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/PointLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+void Aisle::Build(UWorld* World)
+{
+    // One instanced batch per finish and collision type. Lengths are centimetres.
+    auto* Rig = World->SpawnActor<AActor>();
+    auto* Root = NewObject<USceneComponent>(Rig);
+    Rig->SetRootComponent(Root);
+    Root->RegisterComponent();
+    auto* Cube = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Sphere = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    auto* Paint = LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    TMap<uint32,TArray<FTransform>> Batches;
+    constexpr uint32 Solid=0x1000000, Round=0x2000000, Glow=0x4000000;
+    constexpr uint32 Navy=0x203754, Mist=0xa4b5c6, Ink=0x111b2a, Brass=0xf5ad50, Steel=0x52647b;
+    auto Box = [&](uint32 Finish, double X,double Y,double Z,double L,double W,double H,double Roll=0,double Pitch=0)
+    {
+        Batches.FindOrAdd(Finish).Emplace(FRotator(Pitch,0,Roll),FVector(X,Y,Z),FVector(L,W,H)/100);
+    };
+    // Continuous playable surfaces are separate from cosmetic panels.
+    Box(Solid|Ink,690,0,-9,2200,620,18);
+    Box(Navy,690,0,0.3f,2200,188,0.5f);
+    Box(Mist,690,0,313,2200,620,8);
+    for (int Side : {-1,1})
+    {
+        Box(Solid|Mist,690,Side*304,140,2200,10,300);
+        Box(Steel,690,Side*270,252,2200,155,14,Side*48);
+        Box(Mist,690,Side*192,275,2200,131,46,Side*8);
+        Box(Steel,690,Side*128,276,2200,6,41,Side*8);
+        Box(Glow|0xa7dfff,690,Side*114,302,2200,9,7);
+        Box(Glow|0xffcd86,690,Side*129,253,2200,4,3);
+        Box(Brass,690,Side*85,0.8f,2200,2,0.4f);
+        Box(Steel,690,Side*79,0.8f,2200,1,0.4f);
+        for (int Row=-2; Row<=12; ++Row)
+        {
+            const double X = Row*130;
+            Box(Ink,X,Side*127,275,2,5,40,Side*8);
+            Box(Ink,X+55,Side*124,267,17,3,3);
+            Box(Mist|Round,X,Side*298,151,84,12,103);
+            Box(Steel|Round,X,Side*295,151,69,12,86);
+            Box(Glow|Round|0x89c7ef,X,Side*292,151,58,12,75);
+            Box(Glow|0x73bcde,X,Side*91,1,17,3,1);
+            if (Row==10 || Row==11) continue;
+            Box(Solid|Ink,X,Side*194,26,79,192,51);
+            for (int Seat=0; Seat<3; ++Seat)
+            {
+                const double Y = Side*(130+Seat*63);
+                Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
+                Box(0x365578,X+6,Y,55,67,57,15);
+                Box(Navy|Round,X-35,Y,139,24,60,39);
+                Box(0x527292,X-44,Y,139,9,48,23,0,7);
+                Box(Steel,X-41,Y,99,4,46,36,0,7);
+                Box(0x304059,X-43,Y,99,4,42,32,0,7);
+                Box(Mist,X-47,Y,112,3,12,4);
+                Box(Ink,X,Y-Side*30,75,74,6,9);
+                Box(Steel,X,Y-Side*30,80,74,6,2);
+                Box(0x66acbd,X-42,Y-Side*28,117,5,2,47,0,7);
+            }
+        }
+    }
+    for (double X : {-380.,1750.})
+    {
+        Box(Solid|Steel,X,0,150,13,610,320);
+        const double Front=X>0 ? X-10 : X+10;
+        Box(Ink,Front,0,125,8,172,250);
+        for (int S : {-1,1})
+            Box(Navy,Front+(X>0 ? -4 : 4),S*40,120,5,77,236);
+        Box(Glow|0x8eead6,Front+(X>0 ? -6 : 6),0,257,60,11,12);
+    }
+    // Low baggage cart, rubber wheels, stacked front drawers and hazard bands.
+    Box(Solid|Steel,Cart,0,42,60,175,74);
+    Box(Ink,Cart,0,79,62,177,4);
+    for (int S : {-1,1})
+    {
+        Box(Glow|Brass,Cart+S*31,0,73,3,175,6);
+        for (int J=-1; J<=1; ++J)
+        {
+            Box(Navy,Cart+S*31,J*56,41,3,52,49);
+            Box(Mist,Cart+S*33,J*56,57,2,22,4);
+        }
+        Box(Ink,Cart,S*68,6,49,16,12);
+    }
+    Box(Solid|Ink,Panel,0,78,45,70,156);
+    Box(Brass,Panel-24,0,120,5,63,60);
+    Box(Navy,Panel-27,0,120,4,57,54);
+    Box(Glow|0xffb754,Panel-30,0,120,3,33,7);
+    for (auto& Pair : Batches)
+    {
+        const uint32 Finish = Pair.Key;
+        auto* Mesh = NewObject<UInstancedStaticMeshComponent>(Rig);
+        Mesh->SetupAttachment(Root);
+        Mesh->SetStaticMesh((Finish&Round) ? Sphere : Cube);
+        Mesh->SetCollisionProfileName((Finish&Solid) ? TEXT("BlockAll") : TEXT("NoCollision"));
+        Mesh->SetCanEverAffectNavigation(false);
+        auto* Material = Mesh->CreateDynamicMaterialInstance(0,Paint);
+        auto Tint = FLinearColor::FromSRGBColor(FColor(Finish|0xff000000));
+        Material->SetVectorParameterValue(TEXT("Color"),Tint*((Finish&Glow) ? 12.f : 1.f));
+        Mesh->AddInstances(Pair.Value,false);
+        Mesh->RegisterComponent();
+    }
+    for (int I=-1; I<=6; ++I)
+    {
+        auto* Light = World->SpawnActor<APointLight>(FVector(I*289.,0,236),FRotator::ZeroRotator);
+        auto* Bulb = CastChecked<UPointLightComponent>(Light->GetLightComponent());
+        Bulb->SetMobility(EComponentMobility::Movable);
+        Bulb->SetCastShadows(false);
+        Bulb->SetAttenuationRadius(520);
+        Bulb->SetIntensity(6500);
+        Bulb->SetLightColor(I==2 || I==5 ? FLinearColor(1,.67f,.4f) : FLinearColor(.63f,.81f,1));
+    }
+}
+
+void APHAisleHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    auto* Player = Cast<APHCharacter>(GetOwningPawn());
+    if (!Player || !Canvas) return;
+    const float Scale = Canvas->SizeX/1440.f;
+    const float Bottom = Canvas->SizeY/Scale;
+    const FLinearColor Gold(1,.61f,.21f), White(.9f,.95f,1), Ink(.006f,.013f,.028f,.89f);
+    auto Label = [&](FString Text,float X,float Y,float Size,FLinearColor Color)
+    {
+        DrawText(Text,Color,X*Scale,Y*Scale,GEngine->GetMediumFont(),Size*Scale);
+    };
+    DrawRect(Ink,40*Scale,40*Scale,374*Scale,83*Scale);
+    DrawRect(Gold,40*Scale,40*Scale,4*Scale,83*Scale);
+    Label(TEXT("AAJ 406    /    MOVEMENT TEST"),61,51,1.07f,Gold);
+    Label(Player->PanelOn() ? TEXT("Crew notified") : TEXT("Reach the call panel"),61,81,1.45f,White);
+    const FString State = Player->Vaulting()? TEXT("VAULT") : Player->InCover()? TEXT("COVER") :
+        Player->bIsCrouched ? TEXT("CROUCH") : Player->GetVelocity().Size2D()<2 ? TEXT("IDLE") :
+        Player->Running()? TEXT("RUN") : TEXT("WALK");
+    DrawRect(Ink,1166*Scale,40*Scale,234*Scale,48*Scale);
+    Label(FString::Printf(TEXT("%s   /   %.1f m/s"),*State,Player->GetVelocity().Size2D()/100),1190,52,1.2f,White);
+    if (!Player->Vaulting() && (Player->NearCart() || Player->NearPanel()))
+    {
+        DrawRect(Ink,490*Scale,(Bottom-182)*Scale,460*Scale,56*Scale);
+        FString Prompt = Player->NearPanel() ? (Player->PanelOn() ? TEXT("E / X    Reset call") : TEXT("E / X    Call crew")) :
+            (Player->InCover() ? TEXT("Q / LT    Leave     SPACE / A    Vault") : TEXT("Q / LT    Cover     SPACE / A    Vault"));
+        float W,H;
+        GetTextSize(Prompt,W,H,GEngine->GetMediumFont(),1.25f);
+        Label(Prompt,720-W/2,Bottom-167,1.25f,Gold);
+    }
+    DrawRect(Ink,0, (Bottom-57)*Scale,Canvas->SizeX,57*Scale);
+    Label(TEXT("WASD  Move       Mouse  Look       Shift  Run       C  Crouch       Q  Cover       Space  Vault       E  Interact"),56,Bottom-40,1.19f,White);
+}

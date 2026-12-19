@@ -31,7 +31,7 @@ $python = "$HOME\.codex\pseudo-hijack-tools\python\Scripts\python.exe"
 & $python Scripts/TestEditorMcp.py --play
 ```
 
-For a manual check, open PseudoHijack.uproject, select Play → Selected Viewport and press Esc to stop. Entry is empty. Check Saved/Logs/PseudoHijack.log for PHGameMode, UEDPIE_0_Entry and PIE shutdown.
+For a manual check, open PseudoHijack.uproject, select Play → Selected Viewport and press Esc to stop. Entry starts empty and spawns the test aisle on play as of 3.1. Check Saved/Logs/PseudoHijack.log for PHGameMode, UEDPIE_0_Entry and PIE shutdown.
 
 ## Evidence · 19 December 2026
 

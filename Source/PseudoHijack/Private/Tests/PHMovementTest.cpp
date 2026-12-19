@@ -1,0 +1,89 @@
+#if WITH_DEV_AUTOMATION_TESTS
+#include "World/PHCharacter.h"
+#include "World/PHAisle.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputKeyEventArgs.h"
+#include "TimerManager.h"
+#include "UnrealClient.h"
+
+// Runs only in an explicitly requested standalone development test session.
+void RunPHMovementTest(UWorld* World)
+{
+    auto* PC = World->GetFirstPlayerController();
+    auto* Pawn = CastChecked<APHCharacter>(PC->GetPawn());
+    const bool Pad = FParse::Param(FCommandLine::Get(),TEXT("PHPad"));
+    const FKey Sprint = Pad ? EKeys::Gamepad_LeftShoulder : EKeys::LeftShift;
+    const FKey Duck = Pad ? EKeys::Gamepad_FaceButton_Right : EKeys::C;
+    const FKey Cover = Pad ? EKeys::Gamepad_LeftTrigger : EKeys::Q;
+    const FKey Vault = Pad ? EKeys::Gamepad_FaceButton_Bottom : EKeys::SpaceBar;
+    const FKey Use = Pad ? EKeys::Gamepad_FaceButton_Left : EKeys::E;
+    FTimerHandle Timer;
+    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
+        [=,Stage=0,Time=0.f,Forward=false,Passed=true]() mutable
+    {
+        Time += 0.033f;
+        auto Key = [PC](FKey K,bool Press)
+        {
+            PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,Press?IE_Pressed:IE_Released,
+                Press?1.f:0.f,false,FPlatformTime::Cycles64()));
+        };
+        auto Check = [&](const TCHAR* Name, bool Ok)
+        {
+            Passed &= Ok;
+            UE_LOG(LogTemp,Display,TEXT("PHMove %s %s X=%.1f Z=%.1f speed=%.1f"),Name,Ok?TEXT("OK"):TEXT("FAIL"),
+                Pawn->GetActorLocation().X,Pawn->GetActorLocation().Z,Pawn->GetVelocity().Size2D());
+        };
+        auto Walk = [&](bool On)
+        {
+            Forward=On;
+            if (!Pad) Key(EKeys::W,On);
+        };
+        auto Capture = [Pad](FString Name)
+        {
+            if (!Pad) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name+TEXT(".png"),true,false);
+        };
+        const double Speed = Pawn->GetVelocity().Size2D();
+        if (Time>=0.26f)
+        {
+            switch(Stage)
+            {
+            case 0:
+                if (Time<1.5f) break;
+                Capture(TEXT("Start31")); ++Stage; break;
+            case 1: Walk(true); ++Stage; break;
+            case 2: Check(TEXT("Walk"),Speed>95 && Speed<180); Key(Duck,true); ++Stage; break;
+            case 3: Check(TEXT("Crouch"),Pawn->IsCrouched() && Speed>20 && Speed<100); Key(Duck,false); ++Stage; break;
+            case 4: Key(Duck,true); ++Stage; break;
+            case 5: Key(Duck,false); Key(Sprint,true); ++Stage; break;
+            case 6: Check(TEXT("Run"),Speed>260); ++Stage; break;
+            case 7:
+                if (!Pawn->NearCart() && Time<3) break;
+                Walk(false); Key(Sprint,false); Key(Cover,true); ++Stage; break;
+            case 8:
+                Check(TEXT("Cover"),Pawn->InCover() && Pawn->IsCrouched());
+                Capture(TEXT("Cover31")); Key(Cover,false); ++Stage; break;
+            case 9: Key(Vault,true); ++Stage; break;
+            case 10: Check(TEXT("Vault"),Pawn->Vaulting()); Key(Vault,false); ++Stage; break;
+            case 11:
+                if (Time<0.9f) break;
+                Check(TEXT("Landing"),!Pawn->Vaulting() && Pawn->GetActorLocation().X>Aisle::Cart+80);
+                Walk(true); Key(Sprint,true); ++Stage; break;
+            case 12:
+                if (!Pawn->NearPanel() && Time<4) break;
+                Walk(false); Key(Sprint,false); Key(Use,true); ++Stage; break;
+            case 13:
+                Check(TEXT("Interact"),Pawn->PanelOn()); Key(Use,false);
+                Capture(TEXT("Panel31")); ++Stage; break;
+            case 14:
+                UE_LOG(LogTemp,Display,TEXT("PHMovementTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+                FPlatformMisc::RequestExitWithStatus(false,Passed?0:1); ++Stage; break;
+            }
+            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12) Time=0;
+        }
+        if (Pad)
+            PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::Gamepad_LeftY,
+                Forward?1.f:0.f,0.033f,1,FPlatformTime::Cycles64()));
+    }),0.033f,true);
+}
+#endif
