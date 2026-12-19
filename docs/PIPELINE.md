@@ -15,6 +15,7 @@ For a custom engine location, append `-Engine 'D:\UE_5.8\Engine'`. The script st
 5. Run the [movement route](features/movement.md) in two fresh packaged sessions. Require an explicit PHMovementTest pass for both simulated keyboard and gamepad input. A previous failed test exited with code zero, so the log marker matters.
 6. Run the [camera route](features/camera.md) with `-PHCameraTest`. Check Camera.log for `PHCameraTest: PASS`. Screenshots land in `Saved/Development/Windows/PseudoHijack/Saved`.
 7. Run the [interaction test](features/interaction.md) with `-PHInteractionTest`. Require `PHInteractionTest: PASS` in Interaction.log. The test positions the pawn at fixtures, sends simulated E and controller X presses, then checks the three unique observations, obstruction, cutaway lock, panel toggle and disabled action.
+8. Run the [inventory route](features/inventory.md) with `-PHInventoryTest`. Require `PHInventoryTest: PASS` in Inventory.log. Check the pickup, inventory and secured screenshots alongside the simulated keyboard and controller checks.
 
 For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. Entry populates the test aisle at runtime as of Phase 3.1. Alt+F4 closes the window.
 

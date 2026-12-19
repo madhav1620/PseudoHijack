@@ -9,7 +9,7 @@ Launch the [Windows package](../PIPELINE.md). Walk close to each object and look
 | Right, row eight | Examine the burgundy bag with the small brass bell. |
 | Straight ahead, near the end of the aisle | Press the gold-bordered crew panel. Press again to reset the call. |
 
-The three inspections work in any order. The count resets with the pawn. The panel works independently. No inventory or narrative progress is saved. Actions are unavailable in cover, mid-vault and during Tara's cutaway. Leave cover with Q or LT.
+The three inspections work in any order. The panel works independently. The [kit checkpoint](inventory.md) restores the inspection count and crew call within the current session. Actions are unavailable in cover, mid-vault and during Tara's cutaway. Leave cover with Q or LT.
 
 For the obstruction check, stand behind the 2C seat back with the coat on its far side. The prompt should disappear. Step into the aisle and face the cuff from beside the seat to restore it.
 

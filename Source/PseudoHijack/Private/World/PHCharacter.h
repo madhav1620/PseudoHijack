@@ -26,6 +26,7 @@ public:
     bool InCover() const { return bCover; }
     bool Vaulting() const { return VaultTime >= 0.f; }
     bool PanelOn() const;
+    class UPHInventory* GetInventory() const { return Inventory; }
     bool Running() const { return bRun; }
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     UFUNCTION(BlueprintCallable, Category="Camera")
@@ -34,6 +35,8 @@ public:
     bool InTaraView() const { return bTaraView; }
 
 private:
+    friend class UPHInventory;
+    UPROPERTY() TObjectPtr<class UPHInventory> Inventory;
     void ToggleTara();
     void SwapShoulder();
     void UpdateBodyVisibility(const FVector& Eye);

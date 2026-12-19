@@ -9,6 +9,7 @@ See the [production schedule and vertical slice criteria](PLAN.md) and [Unreal c
 
 The [Phase 3.1 test aisle](features/movement.md) exercises locomotion, cover, vaulting and the crew call panel. The [Phase 3.2 camera](features/camera.md) adds shoulder orbit and a preview of Tara's row-eight perspective.
 The [Phase 3.3 interaction test](features/interaction.md) adds reachable inspections of the coat, seat card and bag.
+The [Phase 3.4 marshal kit](features/inventory.md) adds four pickups, an evidence locker and an in-memory retry.
 
 ## Core loops · Approved at Gate 1.5
 

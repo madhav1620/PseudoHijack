@@ -1,5 +1,6 @@
 #include "World/PHCharacter.h"
 #include "World/PHInteractable.h"
+#include "World/PHInventory.h"
 #include "World/PHAisle.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -17,6 +18,7 @@
 APHCharacter::APHCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    Inventory = CreateDefaultSubobject<UPHInventory>(TEXT("Inventory"));
     GetCapsuleComponent()->InitCapsuleSize(32, 90);
     bUseControllerRotationYaw = false;
     auto* Movement = GetCharacterMovement();
@@ -85,6 +87,9 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::E,EKeys::Gamepad_FaceButton_Left),ETriggerEvent::Started,this,&ThisClass::Interact);
     Enhanced->BindAction(Button(EKeys::V,EKeys::Gamepad_RightShoulder),ETriggerEvent::Started,this,&ThisClass::SwapShoulder);
     Enhanced->BindAction(Button(EKeys::T,EKeys::Gamepad_FaceButton_Top),ETriggerEvent::Started,this,&ThisClass::ToggleTara);
+    Enhanced->BindAction(Button(EKeys::Tab,EKeys::Gamepad_DPad_Up),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Toggle);
+    Enhanced->BindAction(Button(EKeys::F5,EKeys::Gamepad_DPad_Left),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Save);
+    Enhanced->BindAction(Button(EKeys::F9,EKeys::Gamepad_DPad_Right),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Restore);
     System->AddMappingContext(Controls,0);
 }
 
@@ -245,6 +250,7 @@ void APHCharacter::Interact()
     // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
     if (auto* Target = InteractionTarget())
     {
+        if (!Inventory->Apply(Target)) return;
         const FVector Facing = (Target->GetComponentLocation()-GetActorLocation()).GetSafeNormal2D();
         if (!Facing.IsNearlyZero()) SetActorRotation(Facing.Rotation());
         if (Target->Kind==EPHInteraction::Inspect) Inspections.Add(Target->Id);

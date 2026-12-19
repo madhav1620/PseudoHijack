@@ -1,6 +1,7 @@
 #include "World/PHAisle.h"
 #include "World/PHCharacter.h"
 #include "World/PHInteractable.h"
+#include "World/PHInventory.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/Canvas.h"
@@ -10,7 +11,7 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-void Aisle::Build(UWorld* World)
+AActor* Aisle::Build(UWorld* World)
 {
     // One instanced batch per finish and collision type. Lengths are centimetres.
     auto* Rig = World->SpawnActor<AActor>();
@@ -180,6 +181,8 @@ void Aisle::Build(UWorld* World)
         Bulb->SetIntensity(6500);
         Bulb->SetLightColor(I==2 || I==5 ? FLinearColor(1,.67f,.4f) : FLinearColor(.63f,.81f,1));
     }
+    PHItems::Place(Rig);
+    return Rig;
 }
 
 void APHAisleHUD::DrawHUD()
@@ -211,15 +214,32 @@ void APHAisleHUD::DrawHUD()
         !Player->Inspected(TEXT("Seat")) ? TEXT("Seat card    /    7C") :
         !Player->Inspected(TEXT("Bag")) ? TEXT("Canvas bag    /    Row 8") : TEXT("Reach the call panel");
     Label(Player->PanelOn() ? TEXT("Crew notified") : Objective,61,81,1.45f,White);
+    const auto* Inventory=Player->GetInventory();
+    const auto& Kit=Inventory->State();
+    const auto* Next=Kit.Next();
+    const FLinearColor Mint(.27f,.92f,.75f);
+    DrawRect(Ink,40*Scale,130*Scale,374*Scale,66*Scale);
+    Label(FString::Printf(TEXT("TAB   /   KIT    %d OF 4 CARRIED"),Kit.Held.Num()),61,136,1.02f,Gold);
+    FString Task=TEXT("Evidence secured");
+    if (Next) Task=FString(TEXT("Locker    /    "))+Next->Action;
+    for (const auto& Item : PHItems::Catalog())
+    {
+        if (Kit.Held.Contains(Item.Id) || Kit.Used.Contains(Item.Id)) continue;
+        Task=FString::Printf(TEXT("%s    /    %s"),Item.Seat,Item.Name);
+        break;
+    }
+    Label(Task,61,162,1.12f,Next ? White : Mint);
     const FString State = Player->Vaulting()? TEXT("VAULT") : Player->InCover()? TEXT("COVER") :
         Player->bIsCrouched ? TEXT("CROUCH") : Player->GetVelocity().Size2D()<2 ? TEXT("IDLE") :
         Player->Running()? TEXT("RUN") : TEXT("WALK");
     DrawRect(Ink,1166*Scale,40*Scale,234*Scale,48*Scale);
     Label(FString::Printf(TEXT("%s   /   %.1f m/s"),*State,Player->GetVelocity().Size2D()/100),1190,52,1.2f,White);
     auto* Target = Player->InteractionTarget();
-    if (!Player->LastObservation().IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))
+    FString Note=Inventory->Message();
+    if (Note.IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))
+        Note=Player->LastObservation().ToString();
+    if (!Note.IsEmpty())
     {
-        const FString Note=Player->LastObservation().ToString();
         float W,H;
         GetTextSize(Note,W,H,GEngine->GetMediumFont(),1.2f);
         DrawRect(Ink,(695-W/2)*Scale,(Bottom-237)*Scale,(W+50)*Scale,47*Scale);
@@ -247,4 +267,29 @@ void APHAisleHUD::DrawHUD()
     DrawRect(Ink,0, (Bottom-57)*Scale,Canvas->SizeX,57*Scale);
     Label(TEXT("WASD  Move     Mouse  Look     Shift  Run     C  Crouch     Q  Cover     Space  Vault     E  Interact"),40,Bottom-40,1.1f,White);
     Label(TEXT("V / RB  Shoulder     T / Y  Tara"),1070,Bottom-40,1.1f,Gold);
+    if (Inventory->Open())
+    {
+        const float Top=FMath::Max(102.f,(Bottom-438)/2);
+        DrawRect(Ink,946*Scale,Top*Scale,454*Scale,428*Scale);
+        DrawRect(Gold,946*Scale,Top*Scale,454*Scale,3*Scale);
+        Label(TEXT("MARSHAL KIT"),970,Top+18,1.5f,White);
+        Label(TEXT("TAB   /   CLOSE"),1230,Top+22,1.f,Gold);
+        float Y=Top+72;
+        for (const auto& Item : PHItems::Catalog())
+        {
+            const bool Held=Kit.Held.Contains(Item.Id), Used=Kit.Used.Contains(Item.Id);
+            const auto Color=FLinearColor::FromSRGBColor(FColor(Item.Color|0xff000000));
+            DrawRect(Color,970*Scale,Y*Scale,5*Scale,41*Scale);
+            Label(Item.Name,990,Y,1.15f,White);
+            Label(Item.Seat,990,Y+23,0.9f,Gold);
+            const bool Evidence=Item.Id==TEXT("Weapon.SealedCase") || Item.Id==TEXT("Poison.SealedSample");
+            const TCHAR* Status=Used ? (Evidence ? TEXT("SECURED") : TEXT("USED")) : Held ? TEXT("CARRIED") : TEXT("FIND");
+            Label(Status,1260,Y+9,1.f,Used ? Mint : Held ? Gold : White);
+            Y+=59;
+        }
+        Label(TEXT("E   /   Use at the locker left of call panel"),970,Top+311,1.02f,White);
+        Label(TEXT("F5   Save checkpoint       F9   Restore"),970,Top+350,1.02f,Gold);
+        Label(Inventory->HasCheckpoint()? TEXT("Checkpoint ready   /   This session only") :
+            TEXT("No checkpoint   /   This session only"),970,Top+381,0.98f,White);
+    }
 }

@@ -4,6 +4,7 @@
 #include "Engine/GameInstance.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "World/PHCharacter.h"
+#include "World/PHInventory.h"
 #include "World/PHPlayerController.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -11,6 +12,7 @@ void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
 void RunPHCameraTest(UWorld* World);
 void RunPHInteractionTest(UWorld* World);
+void RunPHInventoryTest(UWorld* World);
 #endif
 
 APHGameMode::APHGameMode()
@@ -23,16 +25,23 @@ APHGameMode::APHGameMode()
 void APHGameMode::StartPlay()
 {
     GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->EnterCabin();
-    Aisle::Build(GetWorld());
+    AActor* Rig = Aisle::Build(GetWorld());
     Super::StartPlay();
     if (auto* PC = GetWorld()->GetFirstPlayerController())
     {
-        if (APawn* Pawn = PC->GetPawn())
+        if (auto* Pawn = Cast<APHCharacter>(PC->GetPawn()))
+        {
             Pawn->SetActorLocationAndRotation(FVector(0,0,92),FRotator::ZeroRotator);
+            Pawn->GetInventory()->BindAisle(Rig);
+        }
         PC->SetControlRotation(FRotator(-13,0,0));
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHInteractionTest")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHInventoryTest")))
+    {
+        RunPHInventoryTest(GetWorld());
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHInteractionTest")))
     {
         RunPHInteractionTest(GetWorld());
     }
