@@ -56,4 +56,5 @@ $movement = @('-PHMovementTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX
 Test-Session Keyboard $game $movement 'PHMovementTest: PASS'
 Test-Session Controller $game ($movement + '-PHPad') 'PHMovementTest: PASS'
 Test-Session Camera $game @('-PHCameraTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHCameraTest: PASS'
+Test-Session Interaction $game @('-PHInteractionTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInteractionTest: PASS'
 Write-Host "PASS: $game"

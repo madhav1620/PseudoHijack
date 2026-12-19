@@ -1,4 +1,5 @@
 #include "World/PHCharacter.h"
+#include "World/PHInteractable.h"
 #include "World/PHAisle.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -193,10 +194,15 @@ bool APHCharacter::NearCart() const
     return FMath::Abs(P.X-Aisle::Cart) < 148 && FMath::Abs(P.Y) < 85;
 }
 
-bool APHCharacter::NearPanel() const
+UPHInteractable* APHCharacter::InteractionTarget() const
 {
-    const FVector P = GetActorLocation();
-    return P.X < Aisle::Panel-40 && FVector::Dist2D(P,FVector(Aisle::Panel,0,0)) < 108;
+    if (Vaulting() || bTaraView || bCover) return nullptr;
+    return UPHInteractable::FindBest(*this);
+}
+
+bool APHCharacter::PanelOn() const
+{
+    return Panel.IsValid() && Panel->bUsed;
 }
 
 void APHCharacter::Cover()
@@ -236,17 +242,24 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
-    if (NearPanel() && !Vaulting() && !bTaraView)
+    // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
+    if (auto* Target = InteractionTarget())
     {
-        SetActorRotation((FVector(Aisle::Panel,0,GetActorLocation().Z)-GetActorLocation()).Rotation());
-        bPanel = !bPanel;
+        const FVector Facing = (Target->GetComponentLocation()-GetActorLocation()).GetSafeNormal2D();
+        if (!Facing.IsNearlyZero()) SetActorRotation(Facing.Rotation());
+        if (Target->Kind==EPHInteraction::Inspect) Inspections.Add(Target->Id);
+        if (Target->Id==TEXT("CrewPanel")) Panel=Target;
+        Observation=Target->Observation;
+        ObservationTime=3.5f;
         Reach = 0.6f;
+        Target->Execute(this);
     }
 }
 
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (ObservationTime>0 && (ObservationTime-=Dt)<=0) Observation=FText::GetEmpty();
     if (Vaulting())
     {
         VaultTime = FMath::Min(1.f,VaultTime+Dt/0.85f);

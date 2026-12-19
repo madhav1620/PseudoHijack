@@ -9,7 +9,8 @@
 - [006 · Windows Development verification](006-build.md) — accepted
 - [007 · Local editor automation](007-editor.md) — accepted
 - [008 · Movement test aisle](008-movement.md) — accepted
-- [009 · Shoulder orbit and row-eight cutaway](009-camera.md) — implemented, awaiting gate review
+- [009 · Shoulder orbit and row-eight cutaway](009-camera.md) — accepted
+- [010 · Reachable interaction targets](010-interaction.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

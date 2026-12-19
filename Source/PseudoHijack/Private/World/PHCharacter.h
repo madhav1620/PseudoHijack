@@ -7,6 +7,7 @@
 struct FInputActionValue;
 class UInputMappingContext;
 class UStaticMeshComponent;
+class UPHInteractable;
 
 UCLASS()
 class APHCharacter : public ACharacter
@@ -18,10 +19,13 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     bool NearCart() const;
-    bool NearPanel() const;
+    UPHInteractable* InteractionTarget() const;
+    bool Inspected(FName Id) const { return Inspections.Contains(Id); }
+    int32 InspectionCount() const { return Inspections.Num(); }
+    const FText& LastObservation() const { return Observation; }
     bool InCover() const { return bCover; }
     bool Vaulting() const { return VaultTime >= 0.f; }
-    bool PanelOn() const { return bPanel; }
+    bool PanelOn() const;
     bool Running() const { return bRun; }
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     UFUNCTION(BlueprintCallable, Category="Camera")
@@ -49,7 +53,11 @@ private:
     UPROPERTY() TObjectPtr<class ACameraActor> TaraCamera;
     bool bTaraView = false;
     bool bBodyHidden = false;
-    bool bRun = false, bCover = false, bPanel = false;
+    TSet<FName> Inspections;
+    TWeakObjectPtr<UPHInteractable> Panel;
+    FText Observation;
+    float ObservationTime = 0;
+    bool bRun = false, bCover = false;
     float VaultTime = -1, Stride = 0, Lean = 0, Reach = 0;
     FVector LaunchPoint, Landing;
 };

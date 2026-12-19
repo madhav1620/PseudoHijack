@@ -10,6 +10,7 @@
 void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
 void RunPHCameraTest(UWorld* World);
+void RunPHInteractionTest(UWorld* World);
 #endif
 
 APHGameMode::APHGameMode()
@@ -31,7 +32,11 @@ void APHGameMode::StartPlay()
         PC->SetControlRotation(FRotator(-13,0,0));
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHCameraTest")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHInteractionTest")))
+    {
+        RunPHInteractionTest(GetWorld());
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHCameraTest")))
     {
         RunPHCameraTest(GetWorld());
     }

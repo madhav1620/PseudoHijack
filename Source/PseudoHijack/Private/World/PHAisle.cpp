@@ -1,5 +1,6 @@
 #include "World/PHAisle.h"
 #include "World/PHCharacter.h"
+#include "World/PHInteractable.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/Canvas.h"
@@ -20,7 +21,7 @@ void Aisle::Build(UWorld* World)
     auto* Sphere = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     auto* Paint = LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     TMap<uint32,TArray<FTransform>> Batches;
-    constexpr uint32 Solid=0x1000000, Round=0x2000000, Glow=0x4000000;
+    constexpr uint32 Solid=0x1000000, Round=0x2000000, Glow=0x4000000, Occluder=0x8000000;
     constexpr uint32 Navy=0x203754, Mist=0xa4b5c6, Ink=0x111b2a, Brass=0xf5ad50, Steel=0x52647b;
     auto Box = [&](uint32 Finish, double X,double Y,double Z,double L,double W,double H,double Roll=0,double Pitch=0)
     {
@@ -56,12 +57,12 @@ void Aisle::Build(UWorld* World)
                 const double Y = Side*(130+Seat*63);
                 Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
                 Box(0x365578,X+6,Y,55,67,57,15);
-                Box(Navy|Round,X-35,Y,139,24,60,39);
+                Box(Occluder|Navy|Round,X-35,Y,139,24,60,39);
                 Box(0x527292,X-44,Y,139,9,48,23,0,7);
                 Box(Steel,X-41,Y,99,4,46,36,0,7);
                 Box(0x304059,X-43,Y,99,4,42,32,0,7);
                 Box(Mist,X-47,Y,112,3,12,4);
-                Box(Ink,X,Y-Side*30,75,74,6,9);
+                Box(Occluder|Ink,X,Y-Side*30,75,74,6,9);
                 Box(Steel,X,Y-Side*30,80,74,6,2);
                 Box(0x66acbd,X-42,Y-Side*28,117,5,2,47,0,7);
             }
@@ -93,6 +94,60 @@ void Aisle::Build(UWorld* World)
     Box(Brass,Panel-24,0,120,5,63,60);
     Box(Navy,Panel-27,0,120,4,57,54);
     Box(Glow|0xffb754,Panel-30,0,120,3,33,7);
+
+    auto Anchor = [&](FName Id, FVector Point, const TCHAR* Prompt, const TCHAR* Repeat, const TCHAR* Note)
+    {
+        auto* Target = NewObject<UPHInteractable>(Rig,Id);
+        Target->SetupAttachment(Root);
+        Target->SetRelativeLocation(Point);
+        Target->Id=Id;
+        Target->Prompt=FText::FromString(Prompt);
+        Target->RepeatPrompt=FText::FromString(Repeat);
+        Target->Observation=FText::FromString(Note);
+        Target->RegisterComponent();
+        return Target;
+    };
+    auto* Call = Anchor(TEXT("CrewPanel"),{Panel-37,0,120},TEXT("Call crew"),TEXT("Reset call"),TEXT(""));
+    Call->Kind=EPHInteraction::Switch;
+    Call->ReachCm=86;
+
+    // 2C: folded raincoat with a turned sleeve and broken seam.
+    const double Coat = 2*RowSpacing+12;
+    constexpr uint32 Yellow=0xe69a10, Shade=0x905709;
+    Box(Shade,Coat,-130,68,49,49,10);
+    Box(Yellow,Coat,-130,76,48,50,10);
+    Box(Yellow|Round,Coat-14,-130,86,24,45,20);
+    Box(Shade,Coat+7,-130,82,3,48,2);
+    Box(Yellow,Coat+13,-123,87,14,43,10,9);
+    Box(Shade,Coat+13,-109,86,15,3,11,9);
+    Box(Ink,Coat+13,-105,89,6,6,2,8);
+    Anchor(TEXT("Coat"),CoatAnchor,TEXT("Inspect yellow coat"),TEXT("Recheck coat"),
+        TEXT("2C    /    A seam has split along the yellow raincoat's cuff."));
+
+    // 7C: a seat card clipped to the back of the tray.
+    const double Card = 7*RowSpacing-47;
+    Box(0xe0d3b3,Card,-127,106,3,32,23,0,7);
+    Box(0x87322f,Card-2,-127,114,3,32,5,0,7);
+    for (int I=0; I<3; ++I) Box(Ink,Card-2,-125,108-I*4,2,20-I*3,1,0,7);
+    Anchor(TEXT("Seat"),{Card-6,-124,109},TEXT("Read seat card"),TEXT("Reread seat card"),
+        TEXT("7C    /    Aster Air   AAJ 406     Kochi to Delhi"));
+
+    // Row eight: canvas carry-on, webbing, handles and brass bell.
+    const double Bag = RowEight+12;
+    Box(0x722636,Bag,130,81,46,42,36);
+    Box(0x9d4550|Round,Bag,130,98,48,43,16);
+    Box(0x441c2a,Bag,108,80,32,4,20);
+    for (int S : {-1,1})
+    {
+        Box(0x321d25,Bag+S*13,130,84,4,47,42);
+        Box(Ink,Bag+S*10,128,110,3,5,16);
+    }
+    Box(Ink,Bag,128,117,23,5,4);
+    Box(Brass,Bag-5,104,95,2,2,11);
+    Box(Brass|Round,Bag-5,104,88,10,10,10);
+    Box(Shade,Bag-5,104,85,11,11,2);
+    Anchor(TEXT("Bag"),{Bag-5,103,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
+        TEXT("ROW 08    /    A small brass bell hangs from the zip."));
     for (auto& Pair : Batches)
     {
         const uint32 Finish = Pair.Key;
@@ -106,6 +161,7 @@ void Aisle::Build(UWorld* World)
             Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
             Mesh->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+            if (Finish&Occluder) Mesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
         }
         Mesh->SetCanEverAffectNavigation(false);
         auto* Material = Mesh->CreateDynamicMaterialInstance(0,Paint);
@@ -150,17 +206,39 @@ void APHAisleHUD::DrawHUD()
     }
     DrawRect(Ink,40*Scale,40*Scale,374*Scale,83*Scale);
     DrawRect(Gold,40*Scale,40*Scale,4*Scale,83*Scale);
-    Label(TEXT("AAJ 406    /    CABIN TEST"),61,51,1.07f,Gold);
-    Label(Player->PanelOn() ? TEXT("Crew notified") : TEXT("Reach the call panel"),61,81,1.45f,White);
+    Label(FString::Printf(TEXT("AAJ 406    /    INSPECTED   %d / 3"),Player->InspectionCount()),61,51,1.07f,Gold);
+    const TCHAR* Objective = !Player->Inspected(TEXT("Coat")) ? TEXT("Yellow coat    /    2C") :
+        !Player->Inspected(TEXT("Seat")) ? TEXT("Seat card    /    7C") :
+        !Player->Inspected(TEXT("Bag")) ? TEXT("Canvas bag    /    Row 8") : TEXT("Reach the call panel");
+    Label(Player->PanelOn() ? TEXT("Crew notified") : Objective,61,81,1.45f,White);
     const FString State = Player->Vaulting()? TEXT("VAULT") : Player->InCover()? TEXT("COVER") :
         Player->bIsCrouched ? TEXT("CROUCH") : Player->GetVelocity().Size2D()<2 ? TEXT("IDLE") :
         Player->Running()? TEXT("RUN") : TEXT("WALK");
     DrawRect(Ink,1166*Scale,40*Scale,234*Scale,48*Scale);
     Label(FString::Printf(TEXT("%s   /   %.1f m/s"),*State,Player->GetVelocity().Size2D()/100),1190,52,1.2f,White);
-    if (!Player->Vaulting() && (Player->NearCart() || Player->NearPanel()))
+    auto* Target = Player->InteractionTarget();
+    if (!Player->LastObservation().IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))
     {
+        const FString Note=Player->LastObservation().ToString();
+        float W,H;
+        GetTextSize(Note,W,H,GEngine->GetMediumFont(),1.2f);
+        DrawRect(Ink,(695-W/2)*Scale,(Bottom-237)*Scale,(W+50)*Scale,47*Scale);
+        Label(Note,720-W/2,Bottom-225,1.2f,White);
+    }
+    if (!Player->Vaulting() && (Target || Player->NearCart()))
+    {
+        if (Target)
+        {
+            const FVector Marker=Project(Target->GetComponentLocation());
+            const float R=9*Scale;
+            for (int S : {-1,1})
+            {
+                DrawLine(Marker.X-R,Marker.Y,Marker.X,Marker.Y+S*R,Gold,3*Scale);
+                DrawLine(Marker.X+R,Marker.Y,Marker.X,Marker.Y+S*R,Gold,3*Scale);
+            }
+        }
         DrawRect(Ink,490*Scale,(Bottom-182)*Scale,460*Scale,56*Scale);
-        FString Prompt = Player->NearPanel() ? (Player->PanelOn() ? TEXT("E / X    Reset call") : TEXT("E / X    Call crew")) :
+        FString Prompt = Target ? FString(TEXT("E / X    "))+Target->CurrentPrompt().ToString() :
             (Player->InCover() ? TEXT("Q / LT    Leave     SPACE / A    Vault") : TEXT("Q / LT    Cover     SPACE / A    Vault"));
         float W,H;
         GetTextSize(Prompt,W,H,GEngine->GetMediumFont(),1.25f);

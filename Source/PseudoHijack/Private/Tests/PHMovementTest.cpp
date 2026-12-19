@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "World/PHCharacter.h"
+#include "World/PHInteractable.h"
 #include "World/PHAisle.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -70,7 +71,11 @@ void RunPHMovementTest(UWorld* World)
                 Check(TEXT("Landing"),!Pawn->Vaulting() && Pawn->GetActorLocation().X>Aisle::Cart+80);
                 Walk(true); Key(Sprint,true); ++Stage; break;
             case 12:
-                if (!Pawn->NearPanel() && Time<4) break;
+                if (Time<4)
+                {
+                    auto* Target = Pawn->InteractionTarget();
+                    if (!Target || Target->Id!=TEXT("CrewPanel")) break;
+                }
                 Walk(false); Key(Sprint,false); Key(Use,true); ++Stage; break;
             case 13:
                 Check(TEXT("Interact"),Pawn->PanelOn()); Key(Use,false);
