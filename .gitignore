@@ -6,3 +6,20 @@
 /DerivedDataCache/
 /Intermediate/
 /Saved/
+
+# Generated Visual Studio and Unreal project files
+/.vs/
+/.idea/
+/*.sln
+/*.slnx
+*.suo
+*.VC.db
+*.vcxproj.user
+/Plugins/**/Intermediate/
+/Plugins/**/Saved/
+/Plugins/**/DerivedDataCache/
+
+# Local environment overrides
+.env
+.env.*
+!.env.example
