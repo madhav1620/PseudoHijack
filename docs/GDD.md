@@ -5,7 +5,7 @@ Four chapters in one aircraft with seven endings. Hinglish dialogue and English 
 
 See the [approved lighting progression](ART.md), [approved sound and voice direction](AUDIO.md) and [Gate 1.8 technical decisions](adr/README.md).
 
-See the [production schedule and vertical slice criteria](PLAN.md) for Gate 1.
+See the [production schedule and vertical slice criteria](PLAN.md) and [Unreal content conventions](CONTENT.md).
 
 ## Core loops · Approved at Gate 1.5
 
