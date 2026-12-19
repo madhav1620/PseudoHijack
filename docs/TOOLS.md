@@ -26,5 +26,5 @@ Node dependency lockfile is in the tools folder. Use python/Scripts/python.exe t
 ## Remaining setup
 - Connect GitHub and Figma in Codex and authorize only the needed resources. Run snyk.exe auth from the tools folder before a Snyk scan.
 - For Blender, open the 3D Viewport sidebar with N, locate the Blender MCP panel and use its connection control. Verify with a read-only scene check before editing.
-- Unreal Editor, its bridge, the C++ build toolchain and MetaHuman support remain unverified or absent. Follow the approved phase order. At foundation setup use Epic Games Launcher → Unreal Engine → Library → + → 5.8.x → Options to review space before installing. Choose a compatible bridge after the editor version is confirmed.
+- UE 5.8.4 and the C++ toolchain passed the [Windows pipeline](PIPELINE.md). The [local Unreal MCP bridge](EDITOR.md) passed a play test. Optional MetaHuman Creator content remains absent.
 - Voice artists are planned. No AI voice, music, video generation service or paid API account was provisioned. The fal-ai-media skill alone grants no API access.
