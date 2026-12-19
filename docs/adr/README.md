@@ -6,6 +6,7 @@
 - [003 · C++ owns decisions, Blueprints stage the cabin](003-runtime.md) — accepted
 - [004 · Ink authoring with an isolated Unreal adapter](004-dialogue.md) — accepted
 - [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — accepted
+- [006 · Windows Development verification](006-build.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

@@ -1,0 +1,25 @@
+# Phase 2.5 | Windows Development build
+
+Use PowerShell 7 from the repository root with the [installed toolchain](SETUP.md). Close any running copies of the game before rebuilding. Run
+
+```powershell
+pwsh -NoProfile -File .\Scripts\BuildAndTest.ps1
+```
+
+For a custom engine location, append `-Engine 'D:\UE_5.8\Engine'`. The script stops on failure. Inspect the first failed step in the printed folder under `Saved/Logs/Pipeline-*`. Do not use a previously archived executable as proof of a successful rebuild.
+
+1. Compile PseudoHijackEditor for Win64 Development and run Unreal data validation.
+2. Run the story suite in the editor. Require an explicit FirstQuestion success so an empty test selection fails.
+3. Compile the game, cook Entry and stage and archive the Windows package. Check for nonempty pak and IoStore files.
+4. Launch the archived executable offscreen without passing a project file. Require two Entry loads, the [reload test](RUNTIME.md) PASS marker and a zero exit code.
+
+For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. The empty Entry map appears black. Alt+F4 closes the window. This build tests startup and in-memory state. It contains no playable aircraft or disk saves.
+
+## Gate 2.5 evidence · 19 December 2026
+
+The first run checked Boot.log before the launcher created it. The game itself passed. After adding a wait for the launcher and child process, the entire pipeline ran again and exited with code 0. Local logs are in `Saved/Logs/Pipeline-20261219-215931`.
+
+- Editor build succeeded. Data validation returned zero errors and one warning about missing optional MetaHuman Creator content.
+- FirstQuestion passed. AutomationTool reported BUILD SUCCESSFUL. The Windows archive contained pak, utoc and ucas files.
+- The packaged game loaded Entry twice, reported PHTestReload: PASS and exited cleanly. Tested on the development PC only.
+- Archive size was 1,577,807,264 bytes. The project including generated output was approximately 9.36 GB, excluding the external engine and shared caches.

@@ -3,6 +3,7 @@
 
 # Local Unreal build and editor output
 /Binaries/
+/Build/Windows/FileOpenOrder/*.log
 /DerivedDataCache/
 /Intermediate/
 /Saved/

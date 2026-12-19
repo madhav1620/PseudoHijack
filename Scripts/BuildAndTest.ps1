@@ -1,0 +1,55 @@
+param([string]$Engine = 'C:\Program Files\Epic Games\UE_5.8\Engine')
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$project = "$root\PseudoHijack.uproject"
+$editor = "$Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+$archive = "$root\Saved\Development"
+$logs = "$root\Saved\Logs\Pipeline-$(Get-Date -Format yyyyMMdd-HHmmss)"
+New-Item -ItemType Directory -Path $logs | Out-Null
+Write-Host "Logs: $logs"
+
+function Invoke-BuildStep([string]$Name, [string]$Tool, [string[]]$Options) {
+    Write-Host "Starting $Name"
+    & $Tool @Options > "$logs\$Name-output.txt" 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "$Name exited with $LASTEXITCODE. See $logs\$Name-output.txt" }
+}
+
+function Test-Session([string]$Name, [string]$Tool, [string[]]$Options, [string]$Expected) {
+    $log = "$logs\$Name.log"
+    $arguments = $Options + @('-unattended','-nop4','-NoLiveCoding','-RenderOffscreen',"-abslog=$log")
+    if ($Name -eq 'Boot') {
+        # Wait for the packaged launcher and its game process before reading the log.
+        Write-Host "Starting $Name"
+        $quoted = $arguments | ForEach-Object { '"{0}"' -f $_ }
+        $process = Start-Process -FilePath $Tool -ArgumentList $quoted -WindowStyle Hidden -Wait -PassThru
+        if ($process.ExitCode -ne 0) { throw "Boot exited with $($process.ExitCode). See $log" }
+    } else {
+        Invoke-BuildStep $Name $Tool $arguments
+    }
+    if (!(Select-String -LiteralPath $log -SimpleMatch -Pattern $Expected -Quiet) -or
+        (Select-String -LiteralPath $log -Pattern ': Error:|Fatal error|Result=\{Fail|GPU Crashed' -Quiet)) {
+        throw "$Name failed verification. See $log"
+    }
+}
+
+Invoke-BuildStep Editor "$Engine\Build\BatchFiles\Build.bat" @(
+    'PseudoHijackEditor','Win64','Development',"-Project=$project",'-WaitMutex')
+Test-Session Validation $editor @($project,'-run=DataValidation') 'Success - '
+Test-Session Story $editor @($project,'-ExecCmds=Automation RunTests PseudoHijack.Story;Quit',
+    '-TestExit=Automation Test Queue Empty') 'Result={Success} Name={FirstQuestion} Path={PseudoHijack.Story.FirstQuestion}'
+Invoke-BuildStep Package "$Engine\Build\BatchFiles\RunUAT.bat" @(
+    'BuildCookRun',"-project=$project",'-noP4','-platform=Win64','-clientconfig=Development',
+    '-build','-cook','-map=/Engine/Maps/Entry','-stage','-pak','-iostore','-archive',
+    "-archivedirectory=$archive",'-unattended','-utf8output')
+$paks = "$archive\Windows\PseudoHijack\Content\Paks"
+foreach ($ext in 'pak','utoc','ucas') {
+    if (!(Get-ChildItem $paks -Filter "*.$ext" -File | Where-Object Length -gt 0)) {
+        throw "Missing $ext in $paks"
+    }
+}
+$game = "$archive\Windows\PseudoHijack.exe"
+Test-Session Boot $game @('-PHTestReload','-windowed','-ResX=1280','-ResY=720') 'PHTestReload: PASS'
+if (@(Select-String -Path "$logs\Boot.log" -SimpleMatch -Pattern 'Bringing World /Engine/Maps/Entry.Entry up for play').Count -lt 2) {
+    throw 'Expected Entry to load twice'
+}
+Write-Host "PASS: $game"
