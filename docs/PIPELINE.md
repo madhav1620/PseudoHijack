@@ -12,8 +12,8 @@ For a custom engine location, append `-Engine 'D:\UE_5.8\Engine'`. The script st
 2. Run the story suite in the editor. Require an explicit FirstQuestion success so an empty test selection fails.
 3. Compile the game, cook Entry and stage and archive the Windows package. Check for nonempty pak and IoStore files.
 4. Launch the archived executable offscreen without passing a project file. Require two Entry loads, the [reload test](RUNTIME.md) PASS marker and a zero exit code.
-
 5. Run the [movement route](features/movement.md) in two fresh packaged sessions. Require an explicit PHMovementTest pass for both simulated keyboard and gamepad input. A previous failed test exited with code zero, so the log marker matters.
+6. Run the [camera route](features/camera.md) with `-PHCameraTest`. Check Camera.log for `PHCameraTest: PASS`. Screenshots land in `Saved/Development/Windows/PseudoHijack/Saved`.
 
 For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. Entry populates the test aisle at runtime as of Phase 3.1. Alt+F4 closes the window.
 

@@ -7,6 +7,8 @@
 namespace Aisle
 {
     constexpr double Cart = 610;
+    constexpr double RowSpacing = 130;
+    constexpr double RowEight = 8*RowSpacing;
     constexpr double Panel = 1430;
     void Build(UWorld* World);
 }

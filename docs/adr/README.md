@@ -8,7 +8,8 @@
 - [005 · Versioned checkpoints and chapter forks](005-checkpoints.md) — accepted
 - [006 · Windows Development verification](006-build.md) — accepted
 - [007 · Local editor automation](007-editor.md) — accepted
-- [008 · Movement test aisle](008-movement.md) — implemented, awaiting gate review
+- [008 · Movement test aisle](008-movement.md) — accepted
+- [009 · Shoulder orbit and row-eight cutaway](009-camera.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

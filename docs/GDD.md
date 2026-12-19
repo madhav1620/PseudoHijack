@@ -7,7 +7,7 @@ See the [approved lighting progression](ART.md), [approved sound and voice direc
 
 See the [production schedule and vertical slice criteria](PLAN.md) and [Unreal content conventions](CONTENT.md).
 
-The [Phase 3.1 test aisle](features/movement.md) exercises locomotion, cover, vaulting and the crew call panel.
+The [Phase 3.1 test aisle](features/movement.md) exercises locomotion, cover, vaulting and the crew call panel. The [Phase 3.2 camera](features/camera.md) adds shoulder orbit and a preview of Tara's row-eight perspective.
 
 ## Core loops · Approved at Gate 1.5
 

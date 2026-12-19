@@ -23,8 +23,16 @@ public:
     bool Vaulting() const { return VaultTime >= 0.f; }
     bool PanelOn() const { return bPanel; }
     bool Running() const { return bRun; }
+    virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    UFUNCTION(BlueprintCallable, Category="Camera")
+    bool SetTaraView(bool bEnabled);
+    UFUNCTION(BlueprintPure, Category="Camera")
+    bool InTaraView() const { return bTaraView; }
 
 private:
+    void ToggleTara();
+    void SwapShoulder();
+    void UpdateBodyVisibility(const FVector& Eye);
     void Move(const FInputActionValue& Value);
     void Look(const FInputActionValue& Value);
     void Stick(const FInputActionValue& Value);
@@ -37,7 +45,10 @@ private:
     void CreateBody();
     UPROPERTY() TObjectPtr<UInputMappingContext> Controls;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
-    UPROPERTY() TObjectPtr<class USpringArmComponent> Boom;
+    UPROPERTY() TObjectPtr<class UPHCameraArm> Boom;
+    UPROPERTY() TObjectPtr<class ACameraActor> TaraCamera;
+    bool bTaraView = false;
+    bool bBodyHidden = false;
     bool bRun = false, bCover = false, bPanel = false;
     float VaultTime = -1, Stride = 0, Lean = 0, Reach = 0;
     FVector LaunchPoint, Landing;

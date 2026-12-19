@@ -3,7 +3,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "GameFramework/SpringArmComponent.h"
+#include "World/PHCameraArm.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -108,5 +108,5 @@ void APHCharacter::Animate(float Dt)
         Place(I+6,Head+FVector(-1,S*9,0),{5,4,7});
         Place(I+7,Head+FVector(-5,S*7,4),{12,6,12});
     }
-    Boom->TargetOffset.Z = 45-5*Lean-50*Tuck;
+    Boom->TargetOffset.Z = 52-10*Lean-50*Tuck;
 }

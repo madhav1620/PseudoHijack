@@ -3,7 +3,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/SpringArmComponent.h"
+#include "World/PHCameraArm.h"
+#include "Camera/CameraActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
@@ -24,15 +26,11 @@ APHCharacter::APHCharacter()
     Movement->MaxStepHeight = 22;
     Movement->bOrientRotationToMovement = true;
     Movement->RotationRate = FRotator(0,540,0);
-    Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("Follow"));
+    Boom = CreateDefaultSubobject<UPHCameraArm>(TEXT("Follow"));
     Boom->SetupAttachment(RootComponent);
-    Boom->TargetArmLength = 292;
-    Boom->TargetOffset.Z = 63;
-    Boom->SocketOffset.Y = 36;
-    Boom->bUsePawnControlRotation = true;
     auto* Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("AisleCamera"));
     Camera->SetupAttachment(Boom);
-    Camera->FieldOfView = 82;
+    Camera->FieldOfView = 78;
     CreateBody();
 }
 
@@ -84,20 +82,75 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::Q,EKeys::Gamepad_LeftTrigger),ETriggerEvent::Started,this,&ThisClass::Cover);
     Enhanced->BindAction(Button(EKeys::SpaceBar,EKeys::Gamepad_FaceButton_Bottom),ETriggerEvent::Started,this,&ThisClass::Vault);
     Enhanced->BindAction(Button(EKeys::E,EKeys::Gamepad_FaceButton_Left),ETriggerEvent::Started,this,&ThisClass::Interact);
+    Enhanced->BindAction(Button(EKeys::V,EKeys::Gamepad_RightShoulder),ETriggerEvent::Started,this,&ThisClass::SwapShoulder);
+    Enhanced->BindAction(Button(EKeys::T,EKeys::Gamepad_FaceButton_Top),ETriggerEvent::Started,this,&ThisClass::ToggleTara);
     System->AddMappingContext(Controls,0);
 }
 
 void APHCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (IsValid(TaraCamera)) TaraCamera->Destroy();
     if (auto* PC = Cast<APlayerController>(Controller))
         if (auto* System = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
             if (Controls) System->RemoveMappingContext(Controls);
     Super::EndPlay(Reason);
 }
 
+void APHCharacter::UpdateBodyVisibility(const FVector& Eye)
+{
+    // Hysteresis stops the rig flashing at the boundary of tight cover.
+    const bool Hide = FVector::Dist2D(Eye,GetActorLocation()) < (bBodyHidden ? 72. : 58.);
+    if (Hide == bBodyHidden) return;
+    bBodyHidden = Hide;
+    for (const auto& Part : Parts) Part->SetVisibility(!Hide);
+}
+
+void APHCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+    Super::CalcCamera(DeltaTime,OutResult);
+    UpdateBodyVisibility(OutResult.Location);
+}
+
+void APHCharacter::SwapShoulder()
+{
+    if (!bTaraView) Boom->SwapShoulder();
+}
+
+void APHCharacter::ToggleTara()
+{
+    SetTaraView(!bTaraView);
+}
+
+bool APHCharacter::SetTaraView(bool bEnabled)
+{
+    auto* PC = Cast<APlayerController>(Controller);
+    if (!PC || !PC->IsLocalController() || Vaulting()) return false;
+    if (bEnabled == bTaraView) return true;
+    if (bEnabled)
+    {
+        if (!IsValid(TaraCamera))
+        {
+            // Row eight, seated on the right and leaning out toward the aisle.
+            const FVector Eye(Aisle::RowEight,83,133);
+            const FRotator Aim = (FVector(Aisle::Cart,0,98)-Eye).Rotation();
+            TaraCamera = GetWorld()->SpawnActor<ACameraActor>(Eye,Aim);
+            if (!TaraCamera) return false;
+            TaraCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
+            TaraCamera->GetCameraComponent()->SetFieldOfView(63);
+        }
+        ConsumeMovementInputVector();
+        GetCharacterMovement()->StopMovementImmediately();
+        UpdateBodyVisibility(TaraCamera->GetActorLocation());
+        PC->SetViewTarget(TaraCamera);
+    }
+    else PC->SetViewTarget(this);
+    bTaraView = bEnabled;
+    return true;
+}
+
 void APHCharacter::Move(const FInputActionValue& Value)
 {
-    if (Vaulting()) return;
+    if (Vaulting() || bTaraView) return;
     const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
     const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
     const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
@@ -108,10 +161,11 @@ void APHCharacter::Move(const FInputActionValue& Value)
 
 void APHCharacter::Look(const FInputActionValue& Value)
 {
+    if (bTaraView) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
     R.Yaw += V.X*0.14;
-    R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch)+V.Y*0.14,-25.,12.);
+    R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch)+V.Y*0.14,-40.,25.);
     Controller->SetControlRotation(R);
 }
 
@@ -128,7 +182,7 @@ void APHCharacter::Run(const FInputActionValue& Value)
 
 void APHCharacter::Duck()
 {
-    if (Vaulting()) return;
+    if (Vaulting() || bTaraView) return;
     bCover = false;
     if (bIsCrouched) UnCrouch(); else Crouch();
 }
@@ -147,7 +201,7 @@ bool APHCharacter::NearPanel() const
 
 void APHCharacter::Cover()
 {
-    if (Vaulting()) return;
+    if (Vaulting() || bTaraView) return;
     if (bCover) { bCover = false; UnCrouch(); return; }
     if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     auto P = GetActorLocation();
@@ -161,7 +215,7 @@ void APHCharacter::Cover()
 
 void APHCharacter::Vault()
 {
-    if (Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
+    if (bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     // Flying automatically ends crouch. Resolve the full capsule before sampling the arc.
     UnCrouch();
     GetCharacterMovement()->UnCrouch(false);
@@ -182,7 +236,7 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
-    if (NearPanel() && !Vaulting())
+    if (NearPanel() && !Vaulting() && !bTaraView)
     {
         SetActorRotation((FVector(Aisle::Panel,0,GetActorLocation().Z)-GetActorLocation()).Rotation());
         bPanel = !bPanel;

@@ -42,7 +42,7 @@ void Aisle::Build(UWorld* World)
         Box(Steel,690,Side*79,0.8f,2200,1,0.4f);
         for (int Row=-2; Row<=12; ++Row)
         {
-            const double X = Row*130;
+            const double X = Row*RowSpacing;
             Box(Ink,X,Side*127,275,2,5,40,Side*8);
             Box(Ink,X+55,Side*124,267,17,3,3);
             Box(Mist|Round,X,Side*298,151,84,12,103);
@@ -100,6 +100,13 @@ void Aisle::Build(UWorld* World)
         Mesh->SetupAttachment(Root);
         Mesh->SetStaticMesh((Finish&Round) ? Sphere : Cube);
         Mesh->SetCollisionProfileName((Finish&Solid) ? TEXT("BlockAll") : TEXT("NoCollision"));
+        if (!(Finish&Solid))
+        {
+            // The boom must respect the seat tops, armrests and overhead trim without snagging the pawn.
+            Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+            Mesh->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+        }
         Mesh->SetCanEverAffectNavigation(false);
         auto* Material = Mesh->CreateDynamicMaterialInstance(0,Paint);
         auto Tint = FLinearColor::FromSRGBColor(FColor(Finish|0xff000000));
@@ -131,9 +138,19 @@ void APHAisleHUD::DrawHUD()
     {
         DrawText(Text,Color,X*Scale,Y*Scale,GEngine->GetMediumFont(),Size*Scale);
     };
+    if (Player->InTaraView())
+    {
+        const float Bar = FMath::Max(50.f,(Bottom-1440.f/2.35f)*0.5f);
+        DrawRect(FLinearColor::Black,0,0,Canvas->SizeX,Bar*Scale);
+        DrawRect(FLinearColor::Black,0,(Bottom-Bar)*Scale,Canvas->SizeX,Bar*Scale);
+        Label(TEXT("AAJ 406     /     ROW 08"),44,Bar/2-12,1.12f,Gold);
+        Label(TEXT("TARA BEDI"),44,Bottom-Bar/2-12,1.15f,White);
+        Label(TEXT("T / Y    Return to marshal"),1120,Bottom-Bar/2-12,1.15f,Gold);
+        return;
+    }
     DrawRect(Ink,40*Scale,40*Scale,374*Scale,83*Scale);
     DrawRect(Gold,40*Scale,40*Scale,4*Scale,83*Scale);
-    Label(TEXT("AAJ 406    /    MOVEMENT TEST"),61,51,1.07f,Gold);
+    Label(TEXT("AAJ 406    /    CABIN TEST"),61,51,1.07f,Gold);
     Label(Player->PanelOn() ? TEXT("Crew notified") : TEXT("Reach the call panel"),61,81,1.45f,White);
     const FString State = Player->Vaulting()? TEXT("VAULT") : Player->InCover()? TEXT("COVER") :
         Player->bIsCrouched ? TEXT("CROUCH") : Player->GetVelocity().Size2D()<2 ? TEXT("IDLE") :
@@ -150,5 +167,6 @@ void APHAisleHUD::DrawHUD()
         Label(Prompt,720-W/2,Bottom-167,1.25f,Gold);
     }
     DrawRect(Ink,0, (Bottom-57)*Scale,Canvas->SizeX,57*Scale);
-    Label(TEXT("WASD  Move       Mouse  Look       Shift  Run       C  Crouch       Q  Cover       Space  Vault       E  Interact"),56,Bottom-40,1.19f,White);
+    Label(TEXT("WASD  Move     Mouse  Look     Shift  Run     C  Crouch     Q  Cover     Space  Vault     E  Interact"),40,Bottom-40,1.1f,White);
+    Label(TEXT("V / RB  Shoulder     T / Y  Tara"),1070,Bottom-40,1.1f,Gold);
 }
