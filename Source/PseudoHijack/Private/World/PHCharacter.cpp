@@ -39,6 +39,7 @@ APHCharacter::APHCharacter()
     Camera->SetupAttachment(Boom);
     Camera->FieldOfView = 78;
     CreateBody();
+    LoadWitnessAssets();
 }
 
 void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -128,6 +129,7 @@ void APHCharacter::SwitchMode()
 
 void APHCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+    Mission.EndConversation();
     if (IsValid(TaraCamera)) TaraCamera->Destroy();
     if (auto* PC = Cast<APlayerController>(Controller))
         if (auto* System = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))

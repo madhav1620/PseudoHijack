@@ -106,6 +106,6 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
     if (M.Beat==EPHBeat::Testimony)
     {
         Panel(C-240,H-85,480,49,Ink);
-        Text(M.Speaker==2 ? TEXT("E / X     Review field notes") : TEXT("E / X     Listen"),C,H-73,1.12f,Gold,true);
+        Text(M.Asking() ? TEXT("E / X     Skip exchange") : M.Speaker==2 ? TEXT("E / X     Review field notes") : TEXT("E / X     Listen"),C,H-73,1.12f,Gold,true);
     }
 }

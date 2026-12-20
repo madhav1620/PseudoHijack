@@ -22,7 +22,7 @@ void RunPHRowTest(UWorld* World)
     const bool Silent=FParse::Param(FCommandLine::Get(),TEXT("PHSilent"));
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
-        [=,Stage=0,Passed=true,Last=EKeys::Invalid]() mutable
+        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f]() mutable
     {
         auto& M=Pawn->Mission;
         auto Check=[&](const TCHAR* Label,bool Ok)
@@ -104,13 +104,20 @@ void RunPHRowTest(UWorld* World)
             if (Silent && M.Beat==EPHBeat::Question && World->GetTimeSeconds()<33) { --Stage; break; }
             Check(TEXT("QuestionA"),M.Beat==EPHBeat::Testimony && M.Record.Revision==2 &&
                 M.Record.Question==(Leading ? EPHQuestion::Lead : EPHQuestion::Open) && M.Record.bTimedOut==Silent);
+            Check(TEXT("VoiceOrder"),M.Asking()!=Silent && (Silent || M.Caption().StartsWith(TEXT("ARJUN"))));
             Key(EKeys::One,true);
             break;
         case 16:
+            Peak=FMath::Max(Peak,M.MouthWeight());
+            if (!M.Asking() && M.MouthWeight()>.2f && Peak==M.MouthWeight()) Shot(TEXT("Tara"));
+            if (++Wait<19) { --Stage; break; }
+            Check(TEXT("WitnessPerformance"),Peak>.2f && M.MouthWeight()<.01f &&
+                M.Caption().StartsWith(TEXT("TARA")) && PC->GetViewTarget()!=Pawn);
             Check(TEXT("SingleCommit"),Story->GetSnapshot().Revision==2 && M.Speaker==0);
             Key(EKeys::E,true);
             break;
         case 17:
+            Check(TEXT("CameraReturn"),PC->GetViewTarget()==Pawn && M.MouthWeight()<.01f);
             Check(TEXT("Leela"),M.Speaker==1 && FString(M.Account(1)).Contains(TEXT("yellow"))==Leading);
             Shot(TEXT("Leela"));
             break;

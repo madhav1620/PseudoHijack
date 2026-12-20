@@ -176,20 +176,22 @@ AActor* Aisle::Build(UWorld* World,bool Lab)
         TEXT("7C    /    Aster Air   AAJ 406     Kochi to Delhi"));
 
     // Row eight: canvas carry-on, webbing, handles and brass bell.
+    // Keep the training prop in place. The seated witness needs the aisle seat.
+    const double BagY = Lab ? 130. : 193.;
     const double Bag = RowEight+12;
-    Box(0x722636,Bag,130,81,46,42,36);
-    Box(0x9d4550|Round,Bag,130,98,48,43,16);
-    Box(0x441c2a,Bag,108,80,32,4,20);
+    Box(0x722636,Bag,BagY,81,46,42,36);
+    Box(0x9d4550|Round,Bag,BagY,98,48,43,16);
+    Box(0x441c2a,Bag,BagY-22,80,32,4,20);
     for (int S : {-1,1})
     {
-        Box(0x321d25,Bag+S*13,130,84,4,47,42);
-        Box(Ink,Bag+S*10,128,110,3,5,16);
+        Box(0x321d25,Bag+S*13,BagY,84,4,47,42);
+        Box(Ink,Bag+S*10,BagY-2,110,3,5,16);
     }
-    Box(Ink,Bag,128,117,23,5,4);
-    Box(Brass,Bag-5,104,95,2,2,11);
-    Box(Brass|Round,Bag-5,104,88,10,10,10);
-    Box(Shade,Bag-5,104,85,11,11,2);
-    Anchor(TEXT("Bag"),{Bag-5,103,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
+    Box(Ink,Bag,BagY-2,117,23,5,4);
+    Box(Brass,Bag-5,BagY-26,95,2,2,11);
+    Box(Brass|Round,Bag-5,BagY-26,88,10,10,10);
+    Box(Shade,Bag-5,BagY-26,85,11,11,2);
+    Anchor(TEXT("Bag"),{Bag-5,BagY-27,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
         TEXT("ROW 08    /    A small brass bell hangs from the zip."));
     if (Lab)
     {

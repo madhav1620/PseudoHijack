@@ -82,6 +82,10 @@ private:
     void CreateBody();
     UPROPERTY() TObjectPtr<UInputMappingContext> Controls;
     friend struct FPHLocomotionProxy;
+    friend struct FPHRowEight;
+    void LoadWitnessAssets();
+    UPROPERTY() TObjectPtr<class USkeletalMesh> SeatedTara;
+    UPROPERTY() TArray<TObjectPtr<class USoundWave>> ScratchLines;
     UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Clips;
     UPROPERTY() TObjectPtr<class UMaterialInterface> Shirt;
     UPROPERTY() TObjectPtr<class UMaterialInterface> Tee;

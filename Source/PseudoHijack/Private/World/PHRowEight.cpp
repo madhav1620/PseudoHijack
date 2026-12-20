@@ -54,7 +54,7 @@ void FPHRowEight::BuildFigures(AActor* Rig)
             Part({4,S*23.,89},{11,11,31},0xbd8058);
         }
     };
-    Figure(Tara,0xe2a343,-32);
+    SeatWitness(Rig);
     Figure({983,-85,0},0x128e91,25);
     Figure({930,45,0},0x536db1,-15);
     Figure(Guard,0xa13532,-90);
@@ -106,7 +106,7 @@ void FPHRowEight::SoundBell()
         Samples.Add(int16(9000*FMath::Exp(-6*T)*(FMath::Sin(2*PI*1260*T)+.4*FMath::Sin(2*PI*3155*T))));
     }
     Tone->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()),Samples.Num()*sizeof(int16));
-    Ring=UGameplayStatics::SpawnSoundAtLocation(Pawn,Tone,{1052,104,92});
+    Ring=UGameplayStatics::SpawnSoundAtLocation(Pawn,Tone,{1047,167,92});
     Story->RecordBell(Record.SceneInstance);
     Record=Story->GetSnapshot();
     bBell=true;
@@ -123,6 +123,7 @@ bool FPHRowEight::NearTara() const
 void FPHRowEight::Tick(float Dt)
 {
     Clock+=Dt;
+    TickConversation(Dt);
     if (Ring.IsValid() && Clock>=2.4f && Beat==EPHBeat::Intro) { Ring->Stop(); Ring.Reset(); }
     if (Beat==EPHBeat::Intro)
     {
@@ -182,7 +183,7 @@ void FPHRowEight::Use()
 {
     if (Beat==EPHBeat::Testimony)
     {
-        if (++Speaker>=3) Beat=EPHBeat::Report;
+        if (++Speaker>=3) { EndConversation(); Beat=EPHBeat::Report; }
         else React();
         return;
     }
@@ -194,6 +195,7 @@ void FPHRowEight::Use()
         Pawn->ConsumeMovementInputVector();
         Pawn->GetController()->SetControlRotation(FRotator(-10,180,0));
         Beat=EPHBeat::Question;
+        StartConversation();
         Remaining=12;
         Figures[WalkerA]->SetVisibility(false,true);
         Figures[WalkerB]->SetVisibility(false,true);
@@ -225,6 +227,13 @@ void FPHRowEight::React()
 {
     // Turn toward Arjun on a leading question, toward each separate source otherwise.
     const bool Lead=Record.Question==EPHQuestion::Lead;
+    if (Speaker==0)
+    {
+        PlayLine(Record.bTimedOut ? 2 : Lead ? 1 : 0);
+        return;
+    }
+    EndConversation();
+    PlayLine(2+Speaker*2+(Lead ? 1 : 0));
     const double Independent[]={88,-105,115};
     const double Echo[]={-20,34,-12};
     Figures[Speaker]->SetRelativeRotation(FRotator(0,Lead ? Echo[Speaker] : Independent[Speaker],0));
@@ -270,6 +279,8 @@ FString FPHRowEight::Caption() const
         return TEXT("MEERA     Did you see the man in the yellow raincoat?");
     }
     if (Beat==EPHBeat::Approach && Warning>0) return TEXT("FAIZ     Back to your seat. Now.      /      Retry from row 10");
+    if (Asking()) return CurrentLine==1 ? TEXT("ARJUN     The man in the yellow raincoat?") :
+        TEXT("ARJUN     What did you hear?");
     if (Beat==EPHBeat::Testimony) return Account(Speaker);
     return {};
 }

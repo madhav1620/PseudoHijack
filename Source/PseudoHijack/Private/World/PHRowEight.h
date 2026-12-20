@@ -17,6 +17,9 @@ struct FPHRowEight
     void Use();
     void Answer(EPHQuestion Choice,bool Timeout=false);
     void ToggleTime();
+    void EndConversation();
+    bool Asking() const { return Beat==EPHBeat::Testimony && CurrentLine>=0 && CurrentLine<2; }
+    float MouthWeight() const;
     bool Active() const { return Pawn!=nullptr; }
     bool Locked() const { return Active() && Beat!=EPHBeat::Approach; }
     FString Hint() const;
@@ -41,6 +44,15 @@ private:
     void ResetApproach();
     void SoundBell();
     void BuildFigures(AActor* Rig);
+    TWeakObjectPtr<class USkeletalMeshComponent> Face;
+    TWeakObjectPtr<class ACameraActor> Closeup;
+    TWeakObjectPtr<UAudioComponent> Voice;
+    int32 CurrentLine=INDEX_NONE;
+    float LineTime=0, FaceTime=0;
+    void SeatWitness(AActor* Rig);
+    void StartConversation();
+    void PlayLine(int32 Index);
+    void TickConversation(float Dt);
     void React();
     bool NearTara() const;
 };
