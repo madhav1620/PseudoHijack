@@ -10,6 +10,8 @@ void UPHNarrativeSubsystem::ReplayPrototype()
 {
     if (bPublishing || Story.Read().Question==EPHQuestion::Unasked) return;
     CompletedPrototypes.Add(Story.Read());
+    ReportPath={};
+    ReportRetries=0;
     Story=FPHStory();
 }
 

@@ -7,9 +7,9 @@
 
 namespace
 {
-    constexpr double Line = 2620, LeadY = 355, ThreatY = 553;
+    constexpr double RescueLineX = 2620, LeadY = 355, ThreatY = 553;
     constexpr float Duration = 2.4f;
-    constexpr uint32 Ink=0x172236, Skin=0xaf7655, Hair=0x271e20;
+    constexpr uint32 RescueInk=0x172236, Skin=0xaf7655, Hair=0x271e20;
 }
 
 void FPHIntervention::Build(AActor* Rig)
@@ -18,7 +18,7 @@ void FPHIntervention::Build(AActor* Rig)
     {
         auto* T=NewObject<UPHInteractable>(Rig);
         T->SetupAttachment(Rig->GetRootComponent());
-        T->SetRelativeLocation({Line-33,Y,116});
+        T->SetRelativeLocation({RescueLineX-33,Y,116});
         T->Kind=EPHInteraction::Intervention;
         T->Id=Id;
         T->ReachCm=130;
@@ -43,14 +43,14 @@ void FPHIntervention::Build(AActor* Rig)
         return M;
     };
     // Low platform keeps the player clear of the moving figures and the public crossover open.
-    auto* Base=Part(Ink,true);
-    Base->SetRelativeLocation({Line+9,454,13});
+    auto* Base=Part(RescueInk,true);
+    Base->SetRelativeLocation({RescueLineX+9,454,13});
     Base->SetRelativeScale3D({.91,2.85,.26});
     for (uint32 Shirt : {0x148f91u,0xe6ab51u,0xa53b36u})
     {
-        for (uint32 Tint : {Shirt,Skin,Hair,Ink}) Parts.Add(Part(Tint));
+        for (uint32 Tint : {Shirt,Skin,Hair,RescueInk}) Parts.Add(Part(Tint));
         for (int Side=0; Side<2; ++Side)
-            for (uint32 Tint : {Ink,Ink,Shirt,Skin,Skin}) Parts.Add(Part(Tint));
+            for (uint32 Tint : {RescueInk,RescueInk,Shirt,Skin,Skin}) Parts.Add(Part(Tint));
     }
     Parts.Add(Part(0x99b5c9));
     Reset();
@@ -77,7 +77,7 @@ void FPHIntervention::Pose(double Progress)
         const bool Person=Figure==1, Faiz=Figure==2;
         const double Down=Faiz ? Kneel : 0.;
         const double Step=Person ? FMath::Sin(Walk*2*PI) : 0.;
-        const FVector Origin(Line,Faiz ? ThreatY : Person ? 496-80*Walk : LeadY,26);
+        const FVector Origin(RescueLineX,Faiz ? ThreatY : Person ? 496-80*Walk : LeadY,26);
         const FVector Hip=Origin+FVector(0,0,88-39*Down);
         const FVector Shoulder=Hip+FVector(-6*Down,0,46);
         const FVector Head=Shoulder+FVector(-3,0,24);
@@ -107,7 +107,7 @@ void FPHIntervention::Pose(double Progress)
             Place(Hand,{11,10,12});
         }
     }
-    Place({Line-26,ThreatY,128-39*Kneel},{12,23,7});
+    Place({RescueLineX-26,ThreatY,128-39*Kneel},{12,23,7});
     Parts.Last()->SetVisibility(Kneel>.8);
 }
 

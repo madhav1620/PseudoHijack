@@ -8,6 +8,7 @@
 #include "World/PHPlayerController.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+void RunPHWalkthrough(UWorld* World);
 void RunPHRowTest(UWorld* World);
 void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
@@ -52,7 +53,8 @@ void APHGameMode::StartPlay()
         }
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHWalkthrough"))) RunPHWalkthrough(GetWorld());
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
     {
         RunPHInterventionTest(GetWorld());

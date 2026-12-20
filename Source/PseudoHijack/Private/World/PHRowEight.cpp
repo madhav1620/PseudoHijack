@@ -69,7 +69,12 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
     Record=Story->GetSnapshot();
     BuildFigures(Rig);
     ResetApproach();
-    if (Record.Question!=EPHQuestion::Unasked) Beat=EPHBeat::Report;
+    if (Record.Question!=EPHQuestion::Unasked)
+    {
+        Route=Story->ReportPath;
+        Retries=Story->ReportRetries;
+        Beat=EPHBeat::Report;
+    }
 }
 
 void FPHRowEight::ResetApproach()
@@ -209,6 +214,8 @@ void FPHRowEight::Answer(EPHQuestion Choice,bool Timeout)
     const auto Commit=Timeout ? Story->ExpireQuestion(Record.SceneInstance) : Story->AskTara(Record.SceneInstance,Choice);
     if (Commit!=EPHCommit::Applied) return;
     Record=Story->GetSnapshot();
+    Story->ReportPath=Route;
+    Story->ReportRetries=Retries;
     Beat=EPHBeat::Testimony;
     Speaker=0;
     React();
