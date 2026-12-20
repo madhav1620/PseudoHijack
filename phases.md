@@ -9,7 +9,7 @@
 | Current gate | **3.5** · [Clothing, recognition and a temporary volunteer escort](docs/features/disguises.md) |
 | Next after explicit approval | **3.6** · Non-lethal intervention and safe handoff |
 | Project | [PseudoHijack.uproject](PseudoHijack.uproject) · Windows x64 · Unreal Engine 5.8.4 · C++ |
-| Current playable scope | One generated test aisle, placeholder character and isolated mechanics. The complete mission and branching campaign are still ahead. |
+| Current playable scope | A [twin-aisle test cabin](docs/features/movement.md), placeholder character and isolated mechanics. The complete mission and branching campaign are still ahead. |
 
 **A push, a green test or a request to update documentation does not approve a gate.** If the snapshot is old, check the latest state and commits before selecting work.
 
@@ -121,7 +121,7 @@ All paths below are relative to this checkout. Start with the smallest applicabl
 
 | Responsibility | Files and invariants |
 | --- | --- |
-| Boot and play | [Engine config](Config/DefaultEngine.ini), [game mode](Source/PseudoHijack/Private/World/PHGameMode.cpp), [module dependencies](Source/PseudoHijack/PseudoHijack.Build.cs). Entry is an engine map. StartPlay constructs the test aisle, links the inventory and dispatches explicit development tests. |
+| Boot and play | [Engine config](Config/DefaultEngine.ini), [game mode](Source/PseudoHijack/Private/World/PHGameMode.cpp), [module dependencies](Source/PseudoHijack/PseudoHijack.Build.cs). Entry is an engine map. StartPlay constructs the twin-aisle cabin, links the inventory and dispatches explicit development tests. |
 | Runtime geometry and HUD | [PHAisle](Source/PseudoHijack/Private/World/PHAisle.cpp) builds instanced shapes and draws the HUD. The editor's empty pre-play viewport is expected. The playable package should show a cabin. |
 | Character and controls | [PHCharacter](Source/PseudoHijack/Private/World/PHCharacter.cpp), [PHBody](Source/PseudoHijack/Private/World/PHBody.cpp), [input config](Config/DefaultInput.ini). Enhanced Input actions are created in C++. The temporary body uses sampled gait offsets and procedural poses. |
 | Camera | [PHCameraArm](Source/PseudoHijack/Private/World/PHCameraArm.cpp) handles swept retraction and recovery. The character owns shoulder switching and the Blueprint-callable Tara cut. Maintain input locks and return orientation. |
@@ -218,7 +218,7 @@ Skills · `prototype-fast`, `unreal-enhanced-input`, `input-systems`, `camera-sy
 | 3.7 | Planned | Two aisles, three crossings, rows 2/4/6/8/10/14. Add temporary sight checks, captioned bell, question A and two visible witness reactions. |
 | 3.8 | Planned | Playtest, tune, retest failures, record effort and decide what to keep. |
 
-**Gate 3** requires a 5–10 minute mission reaching Tara by three routes. Test a low left-aisle approach, blending with returning passengers and a rear crossing to the right aisle followed by a distracted middle crossing back. Provide access from row 10 to the rear. Verify detection recovery, both question wordings and the timeout. The current straight test aisle cannot meet this gate.
+**Gate 3** requires a 5–10 minute mission reaching Tara by three routes. Test a low left-aisle approach, blending with returning passengers and a rear crossing to the right aisle followed by a distracted middle crossing back. Provide access from row 10 to the rear. Verify detection recovery, both question wordings and the timeout. The larger cabin supplies two aisles. The mission, passenger behaviour and detection still need implementation.
 
 ### Phase 4 | Character and animation pipeline
 

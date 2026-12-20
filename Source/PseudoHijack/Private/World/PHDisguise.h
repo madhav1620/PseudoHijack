@@ -34,7 +34,7 @@ struct FPHDisguise
     {
         if (!Escorted()) return false;
         if (P.Y > 203) Task = EPHWaterTask::Across;
-        if (P.Y < 115 && (P.X < 1100 || P.X > 1530 || P.Y < -25 || Task == EPHWaterTask::Across))
+        if (P.Y > 350 || (P.Y < 115 && (P.X < 1100 || P.X > 1530 || P.Y < -25 || Task == EPHWaterTask::Across)))
         {
             Task = EPHWaterTask::None;
             return true;

@@ -65,7 +65,7 @@ void RunPHInventoryTest(UWorld* World)
         }
         case 1: Check(TEXT("NoCheckpoint"),!Inventory->HasCheckpoint() && Kit.Held.IsEmpty()); Go(1320,-152,0); break;
         case 2: Check(TEXT("Locker"),Focus && Focus->Id==TEXT("Locker")); Key(EKeys::E,true); break;
-        case 3: Check(TEXT("MissingItem"),Kit.Used.IsEmpty()); Go(8,-24,-17); break;
+        case 3: Check(TEXT("MissingItem"),Kit.Used.IsEmpty()); Go(8,-60,-17); break;
         case 4: Shot(TEXT("Pickup")); Take(0); break;
         case 5: Check(TEXT("Removed"),Kit.Held.Num()==1 && !Focus); Go(268,24,17); break;
         case 6: Take(1); break;
@@ -91,7 +91,7 @@ void RunPHInventoryTest(UWorld* World)
             Go(690,24,30);
             break;
         case 12: Take(2); break;
-        case 13: Go(1050,-24,-22); break;
+        case 13: Go(1050,-60,-22); break;
         case 14: Take(3); break;
         case 15: Check(TEXT("Full"),Kit.Held.Num()==4); Key(EKeys::Tab,true); break;
         case 16: Check(TEXT("Open"),Inventory->Open()); Shot(TEXT("Inventory")); break;
@@ -113,7 +113,7 @@ void RunPHInventoryTest(UWorld* World)
             Check(TEXT("Secured"),!Focus && Kit.Held.IsEmpty() && Kit.Used.Num()==4 && Kit.Valid());
             Shot(TEXT("Secured"));
             break;
-        case 29: Go(8,-24,-17); Key(EKeys::Gamepad_DPad_Up,true); break;
+        case 29: Go(8,-60,-17); Key(EKeys::Gamepad_DPad_Up,true); break;
         case 30:
             Check(TEXT("NoRespawn"),!Focus && !Inventory->Open());
             UE_LOG(LogTemp,Display,TEXT("PHInventoryTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));

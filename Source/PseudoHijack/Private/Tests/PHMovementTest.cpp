@@ -81,10 +81,41 @@ void RunPHMovementTest(UWorld* World)
                 Check(TEXT("Interact"),Pawn->PanelOn()); Key(Use,false);
                 Capture(TEXT("Panel31")); ++Stage; break;
             case 14:
+                // Sweep the live player capsule around the cart via the public crossovers.
+                Pawn->SetActorLocationAndRotation({195,Aisle::LeftLane,93},FRotator::ZeroRotator);
+                PC->SetControlRotation(FRotator(-13,60,0));
+                ++Stage; break;
+            case 15:
+                if (Time<0.6f) break;
+                Capture(TEXT("TwinAisle"));
+                ++Stage; break;
+            case 16:
+                Pawn->SetActorLocation({195,Aisle::RightLane,93},true);
+                Check(TEXT("FrontCross"),Pawn->GetActorLocation().Y>Aisle::RightLane-1);
+                PC->SetControlRotation(FRotator(-13,0,0));
+                ++Stage; break;
+            case 17:
+                if (Time<0.6f) break;
+                Capture(TEXT("RightAisle"));
+                ++Stage; break;
+            case 18:
+                Pawn->SetActorLocation({2015,Aisle::RightLane,93},true);
+                Check(TEXT("BypassCart"),Pawn->GetActorLocation().X>2014 && !Pawn->NearCart());
+                ++Stage; break;
+            case 19:
+                Pawn->SetActorLocation({2015,Aisle::LeftLane,93},true);
+                Check(TEXT("RearCross"),Pawn->GetActorLocation().Y<Aisle::LeftLane+1);
+                ++Stage; break;
+            case 20:
+                Pawn->SetActorLocation({1820,Aisle::LeftLane,93},true);
+                Pawn->SetActorLocation({1820,Aisle::RightLane,93},true);
+                Check(TEXT("CenterSeatsBlock"),Pawn->GetActorLocation().Y<100);
+                ++Stage; break;
+            case 21:
                 UE_LOG(LogTemp,Display,TEXT("PHMovementTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
                 FPlatformMisc::RequestExitWithStatus(false,Passed?0:1); ++Stage; break;
             }
-            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12) Time=0;
+            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12 && Stage!=15 && Stage!=17) Time=0;
         }
         if (Pad)
             PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::Gamepad_LeftY,

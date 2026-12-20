@@ -65,8 +65,11 @@ void RunPHDisguiseTest(UWorld* World)
             Check(TEXT("ShirtOnly"),!Rules.Escorted() && !Rules.Recognises(EPHWitness::Traveller));
             Rules.VisitLeela();
             Check(TEXT("Abandon"),Rules.UpdateRoute({950,0,92}) && !Rules.Escorted() && !Rules.CanMeetJoseph());
+            Rules.VisitLeela();
+            Rules.VisitLeela();
+            Check(TEXT("RightExit"),Rules.UpdateRoute({1340,466,92}) && !Rules.Escorted());
             Check(TEXT("Commit"),Story->RecordBell(Story->GetSnapshot().SceneInstance)==EPHCommit::Applied);
-            Go(402,-33,-35);
+            Go(402,-69,-35);
             break;
         }
         case 1: Shot(TEXT("Shirt")); Key(EKeys::C,true); break;

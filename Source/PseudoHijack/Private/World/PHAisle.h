@@ -6,10 +6,11 @@
 
 namespace Aisle
 {
+    constexpr double LeftLane = -18, RightLane = 466;
     constexpr double Cart = 610;
     constexpr double RowSpacing = 130;
     constexpr double RowEight = 8*RowSpacing;
-    inline const FVector CoatAnchor(2*RowSpacing+25,-132,96);
+    inline const FVector CoatAnchor(2*RowSpacing+25,-168,96);
     constexpr double Panel = 1430;
     AActor* Build(UWorld* World);
 }

@@ -28,55 +28,91 @@ AActor* Aisle::Build(UWorld* World)
     {
         Batches.FindOrAdd(Finish).Emplace(FRotator(Pitch,0,Roll),FVector(X,Y,Z),FVector(L,W,H)/100);
     };
-    // Continuous playable surfaces are separate from cosmetic panels.
-    Box(Solid|Ink,690,0,-9,2200,620,18);
-    Box(Navy,690,0,0.3f,2200,188,0.5f);
-    Box(Mist,690,0,313,2200,620,8);
+    // Three banks of seats. The original mission route lies in the left aisle.
+    constexpr double MidX=1000, Length=3400, MidY=210, Width=1100;
+    Box(Solid|Ink,MidX,MidY,-9,Length,Width,18);
+    Box(Mist,MidX,MidY,399,Length,Width,8);
+    Box(0x46566a,MidX,MidY,387,Length,186,18);
+    Box(0x8596a8,MidX,MidY,378,Length,135,4);
     for (int Side : {-1,1})
     {
-        Box(Solid|Mist,690,Side*304,140,2200,10,300);
-        Box(Steel,690,Side*270,252,2200,155,14,Side*48);
-        Box(Mist,690,Side*192,275,2200,131,46,Side*8);
-        Box(Steel,690,Side*128,276,2200,6,41,Side*8);
-        Box(Glow|0xa7dfff,690,Side*114,302,2200,9,7);
-        Box(Glow|0xffcd86,690,Side*129,253,2200,4,3);
-        Box(Brass,690,Side*85,0.8f,2200,2,0.4f);
-        Box(Steel,690,Side*79,0.8f,2200,1,0.4f);
-        for (int Row=-2; Row<=12; ++Row)
+        const double Lane=Side<0 ? LeftLane : RightLane;
+        auto Edge=[&](double Offset) { return MidY+Side*Offset; };
+        Box(Solid|Mist,MidX,Edge(545),194,Length,10,402);
+        Box(Steel,MidX,Edge(486),328,Length,193,16,Side*44);
+        Box(Mist,MidX,Edge(400),343,Length,144,55,Side*8);
+        Box(Steel,MidX,Edge(331),341,Length,6,48,Side*8);
+        Box(Glow|0x78b9ef,MidX,Edge(317),387,Length,8,6);
+        Box(Glow|0xffcd86,MidX,Edge(337),314,Length,5,3);
+        Box(Glow|0x8cc7ef,MidX,Edge(91),376,Length,5,4);
+        Box(Navy,MidX,Lane,.3,Length,228,.5);
+        for (int S : {-1,1})
         {
-            const double X = Row*RowSpacing;
-            Box(Ink,X,Side*127,275,2,5,40,Side*8);
-            Box(Ink,X+55,Side*124,267,17,3,3);
-            Box(Mist|Round,X,Side*298,151,84,12,103);
-            Box(Steel|Round,X,Side*295,151,69,12,86);
-            Box(Glow|Round|0x89c7ef,X,Side*292,151,58,12,75);
-            Box(Glow|0x73bcde,X,Side*91,1,17,3,1);
-            if (Row==10 || Row==11) continue;
-            Box(Solid|Ink,X,Side*194,26,79,192,51);
-            for (int Seat=0; Seat<3; ++Seat)
-            {
-                const double Y = Side*(130+Seat*63);
-                Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
-                Box(0x365578,X+6,Y,55,67,57,15);
-                Box(Occluder|Navy|Round,X-35,Y,139,24,60,39);
-                Box(0x527292,X-44,Y,139,9,48,23,0,7);
-                Box(Steel,X-41,Y,99,4,46,36,0,7);
-                Box(0x304059,X-43,Y,99,4,42,32,0,7);
-                Box(Mist,X-47,Y,112,3,12,4);
-                Box(Occluder|Ink,X,Y-Side*30,75,74,6,9);
-                Box(Steel,X,Y-Side*30,80,74,6,2);
-                Box(0x66acbd,X-42,Y-Side*28,117,5,2,47,0,7);
-            }
+            Box(Brass,MidX,Lane+S*102,.8,Length,2,.4);
+            Box(Steel,MidX,Lane+S*96,.8,Length,1,.4);
+        }
+        for (int Row=-4; Row<=19; ++Row)
+        {
+            const double X=Row*RowSpacing;
+            Box(Ink,X,Edge(327),340,2,5,43,Side*8);
+            Box(Ink,X+55,Edge(326),331,17,3,3);
+            Box(Mist|Round,X,Edge(540),160,87,12,113);
+            Box(Steel|Round,X,Edge(537),160,73,12,98);
+            Box(Glow|Round|0x89c7ef,X,Edge(534),160,62,12,86);
+            Box(Glow|0x73bcde,X,Lane+Side*109,1,17,3,1);
+            Box(Glow|0xffe3bc,X,Lane,393,78,17,3);
         }
     }
-    for (double X : {-380.,1750.})
+    // Flush transverse carpet bands lead to public crossovers.
+    for (double X : {-570.,195.,2015.,2535.})
     {
-        Box(Solid|Steel,X,0,150,13,610,320);
-        const double Front=X>0 ? X-10 : X+10;
-        Box(Ink,Front,0,125,8,172,250);
+        Box(0x30576c,X,MidY,.65,158,650,.4);
         for (int S : {-1,1})
-            Box(Navy,Front+(X>0 ? -4 : 4),S*40,120,5,77,236);
-        Box(Glow|0x8eead6,Front+(X>0 ? -6 : 6),0,257,60,11,12);
+        {
+            Box(0x77b2be,X+S*72,MidY,1,2,650,.3);
+            for (int I=-2; I<=2; ++I)
+                Box(Glow|0x71b5cc,X+S*64,MidY+I*108,1,5,20,.3);
+        }
+    }
+    auto Bank=[&](double X,double First,int Count,int Side)
+    {
+        Box(Solid|Ink,X,First+Side*(Count-1)*31.5,26,79,Count*63.,51);
+        for (int Seat=0; Seat<Count; ++Seat)
+        {
+            const double Y=First+Side*Seat*63;
+            const int ArmSide=(Count==4 && Seat>=2) ? -Side : Side;
+            Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
+            Box(0x365578,X+6,Y,55,67,57,15);
+            Box(Occluder|Navy|Round,X-35,Y,139,24,60,39);
+            Box(0x527292,X-44,Y,139,9,48,23,0,7);
+            Box(Steel,X-41,Y,99,4,46,36,0,7);
+            Box(0x304059,X-43,Y,99,4,42,32,0,7);
+            Box(Mist,X-47,Y,112,3,12,4);
+            Box(Occluder|Ink,X,Y-ArmSide*30,75,74,6,9);
+            Box(Steel,X,Y-ArmSide*30,80,74,6,2);
+            Box(0x66acbd,X-42,Y-ArmSide*28,117,5,2,47,0,7);
+        }
+    };
+    for (int Row=-3; Row<=18; ++Row)
+    {
+        const double X=Row*RowSpacing;
+        if (Row!=10 && Row!=11) Bank(X,-166,3,-1);
+        if (Row!=1 && Row!=2 && Row!=10 && Row!=11 && Row!=15 && Row!=16)
+            Bank(X,130,4,1);
+        Bank(X,580,3,1);
+    }
+    for (double X : {-685.,2685.})
+    {
+        Box(Solid|Steel,X,MidY,196,13,Width,400);
+        const int Direction=X>0 ? -1 : 1;
+        const double Front=X+Direction*10;
+        for (double Lane : {LeftLane,RightLane})
+        {
+            Box(Ink,Front,Lane,125,8,172,250);
+            for (int S : {-1,1})
+                Box(Navy,Front+Direction*4,Lane+S*40,120,5,77,236);
+            Box(Glow|0x8eead6,Front+Direction*6,Lane,257,60,11,12);
+        }
     }
     // Low baggage cart, rubber wheels, stacked front drawers and hazard bands.
     Box(Solid|Steel,Cart,0,42,60,175,74);
@@ -115,22 +151,22 @@ AActor* Aisle::Build(UWorld* World)
     // 2C: folded raincoat with a turned sleeve and broken seam.
     const double Coat = 2*RowSpacing+12;
     constexpr uint32 Yellow=0xe69a10, Shade=0x905709;
-    Box(Shade,Coat,-130,68,49,49,10);
-    Box(Yellow,Coat,-130,76,48,50,10);
-    Box(Yellow|Round,Coat-14,-130,86,24,45,20);
-    Box(Shade,Coat+7,-130,82,3,48,2);
-    Box(Yellow,Coat+13,-123,87,14,43,10,9);
-    Box(Shade,Coat+13,-109,86,15,3,11,9);
-    Box(Ink,Coat+13,-105,89,6,6,2,8);
+    Box(Shade,Coat,-166,68,49,49,10);
+    Box(Yellow,Coat,-166,76,48,50,10);
+    Box(Yellow|Round,Coat-14,-166,86,24,45,20);
+    Box(Shade,Coat+7,-166,82,3,48,2);
+    Box(Yellow,Coat+13,-159,87,14,43,10,9);
+    Box(Shade,Coat+13,-145,86,15,3,11,9);
+    Box(Ink,Coat+13,-141,89,6,6,2,8);
     Anchor(TEXT("Coat"),CoatAnchor,TEXT("Inspect yellow coat"),TEXT("Recheck coat"),
         TEXT("2C    /    A seam has split along the yellow raincoat's cuff."));
 
     // 7C: a seat card clipped to the back of the tray.
     const double Card = 7*RowSpacing-47;
-    Box(0xe0d3b3,Card,-127,106,3,32,23,0,7);
-    Box(0x87322f,Card-2,-127,114,3,32,5,0,7);
-    for (int I=0; I<3; ++I) Box(Ink,Card-2,-125,108-I*4,2,20-I*3,1,0,7);
-    Anchor(TEXT("Seat"),{Card-6,-124,109},TEXT("Read seat card"),TEXT("Reread seat card"),
+    Box(0xe0d3b3,Card,-163,106,3,32,23,0,7);
+    Box(0x87322f,Card-2,-163,114,3,32,5,0,7);
+    for (int I=0; I<3; ++I) Box(Ink,Card-2,-161,108-I*4,2,20-I*3,1,0,7);
+    Anchor(TEXT("Seat"),{Card-6,-160,109},TEXT("Read seat card"),TEXT("Reread seat card"),
         TEXT("7C    /    Aster Air   AAJ 406     Kochi to Delhi"));
 
     // Row eight: canvas carry-on, webbing, handles and brass bell.
@@ -157,10 +193,10 @@ AActor* Aisle::Build(UWorld* World)
         T->ReachCm = Range;
         return T;
     };
-    Station(TEXT("PersonalBag"),{466,-118,107},TEXT("Stow overshirt"),128);
-    Box(0x634330,473,-122,104,12,40,31);
-    Box(Brass,466,-122,109,3,41,4);
-    Box(Ink,473,-122,122,6,19,7);
+    Station(TEXT("PersonalBag"),{466,-154,107},TEXT("Stow overshirt"),128);
+    Box(0x634330,473,-158,104,12,40,31);
+    Box(Brass,466,-158,109,3,41,4);
+    Box(Ink,473,-158,122,6,19,7);
     Station(TEXT("Joseph"),{466,118,113},TEXT("Joseph / Private talk"),128);
     Box(Brass,473,122,113,8,36,26);
     Box(Ink,467,122,113,5,22,4);
@@ -172,7 +208,7 @@ AActor* Aisle::Build(UWorld* World)
         Box(0x279ac8,1230+J*14,124,111,11,11,26);
         Box(Mist,1230+J*14,124,125,6,6,4);
     }
-    Box(Glow|0x1387cb,1340,168,1,6,229,0.5);
+    Box(Glow|0x1387cb,1340,245,1,6,385,0.5);
     auto* Crossing = Station(TEXT("Crossing"),{1340,154,109},TEXT("Middle crossing"),118);
     auto* Rail = NewObject<UStaticMeshComponent>(Rig);
     Rail->SetupAttachment(Crossing);
@@ -206,14 +242,15 @@ AActor* Aisle::Build(UWorld* World)
         Mesh->AddInstances(Pair.Value,false);
         Mesh->RegisterComponent();
     }
-    for (int I=-1; I<=6; ++I)
+    for (double Lane : {LeftLane,RightLane})
+    for (int I=-2; I<=9; ++I)
     {
-        auto* Light = World->SpawnActor<APointLight>(FVector(I*289.,0,236),FRotator::ZeroRotator);
+        auto* Light = World->SpawnActor<APointLight>(FVector(I*289.,Lane,275),FRotator::ZeroRotator);
         auto* Bulb = CastChecked<UPointLightComponent>(Light->GetLightComponent());
         Bulb->SetMobility(EComponentMobility::Movable);
         Bulb->SetCastShadows(false);
         Bulb->SetAttenuationRadius(520);
-        Bulb->SetIntensity(6500);
+        Bulb->SetIntensity(7200);
         Bulb->SetLightColor(I==2 || I==5 ? FLinearColor(1,.67f,.4f) : FLinearColor(.63f,.81f,1));
     }
     PHItems::Place(Rig);
@@ -277,6 +314,11 @@ void APHAisleHUD::DrawHUD()
         Player->Running()? TEXT("RUN") : TEXT("WALK");
     DrawRect(Ink,1166*Scale,40*Scale,234*Scale,48*Scale);
     Label(FString::Printf(TEXT("%s   /   %.1f m/s"),*State,Player->GetVelocity().Size2D()/100),1190,52,1.2f,White);
+    const FVector P = Player->GetActorLocation();
+    const bool PublicCross = P.X < -465 || FMath::Abs(P.X-195)<90 || FMath::Abs(P.X-2015)<90 || P.X>2415;
+    const TCHAR* LaneName = P.Y < 100 ? TEXT("LEFT AISLE") : P.Y > 350 ? TEXT("RIGHT AISLE") : TEXT("CROSSING");
+    DrawRect(Ink,1166*Scale,94*Scale,234*Scale,42*Scale);
+    Label(PublicCross ? TEXT("CROSSOVER OPEN") : LaneName,1190,104,1.03f,PublicCross ? Mint : Gold);
     auto* Target = Player->InteractionTarget();
     FString Note=Inventory->Message();
     if (Note.IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))

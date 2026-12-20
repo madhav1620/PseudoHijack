@@ -41,7 +41,7 @@ void RunPHInteractionTest(UWorld* World)
         {
         case 0:
             Check(TEXT("Range"),!Focus);
-            Go(151,-64,-20);
+            Go(151,-100,-20);
             break;
         case 1:
         {
@@ -56,7 +56,7 @@ void RunPHInteractionTest(UWorld* World)
         case 2:
             Check(TEXT("BlockedPress"),Pawn->InspectionCount()==0);
             Key(false);
-            Go(242,-22,-20);
+            Go(242,-58,-20);
             break;
         case 3:
             Check(TEXT("CoatPrompt"),Focus && Focus->Id==TEXT("Coat"));
@@ -83,7 +83,7 @@ void RunPHInteractionTest(UWorld* World)
         case 9:
             Check(TEXT("Repeat"),Pawn->InspectionCount()==1);
             Key(false);
-            Go(780,-25,-12);
+            Go(780,-61,-12);
             break;
         case 10:
             Check(TEXT("SeatPrompt"),Focus && Focus->Id==TEXT("Seat"));

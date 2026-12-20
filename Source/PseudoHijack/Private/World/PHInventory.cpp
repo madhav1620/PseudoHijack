@@ -10,10 +10,10 @@ TConstArrayView<FPHItem> PHItems::Catalog()
 {
     // Display order is also the locker's required sequence. Only IDs are saved.
     static const FPHItem Items[] = {
-        {TEXT("Tool.RepairKit"),TEXT("Repair kit"),TEXT("1C"),TEXT("Repair latch"),TEXT("Latch repaired"),{77,-120,110},0xf08532},
+        {TEXT("Tool.RepairKit"),TEXT("Repair kit"),TEXT("1C"),TEXT("Repair latch"),TEXT("Latch repaired"),{77,-156,110},0xf08532},
         {TEXT("Access.CrewCard"),TEXT("Crew keycard"),TEXT("3D"),TEXT("Unlock locker"),TEXT("Locker unlocked"),{337,120,110},0x36d6bf},
         {TEXT("Weapon.SealedCase"),TEXT("Weapon case"),TEXT("6D"),TEXT("Secure weapon case"),TEXT("Weapon case secured"),{727,120,110},0x7c9bb9},
-        {TEXT("Poison.SealedSample"),TEXT("Poison sample"),TEXT("9C"),TEXT("Secure sealed sample"),TEXT("Evidence secured"),{1117,-120,110},0xa36ed6}
+        {TEXT("Poison.SealedSample"),TEXT("Poison sample"),TEXT("9C"),TEXT("Secure sealed sample"),TEXT("Evidence secured"),{1117,-156,110},0xa36ed6}
     };
     return MakeArrayView(Items);
 }
