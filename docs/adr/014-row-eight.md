@@ -1,0 +1,7 @@
+# 014 | Row-eight prototype and training mode
+
+The [playable scene](../features/row-eight.md) reuses the generated cabin and movement controls. Mission mode omits training stations, the call panel, the water-task barrier and the rescue platform. The old automation flags select training mode. F2 changes modes through a level reload. The previous in-memory kit belongs to the discarded pawn.
+
+An encounter keeps transient approach, visibility, distraction, reactions and HUD state. The [story subsystem](../../Source/PseudoHijack/Private/Session/PHNarrativeSubsystem.cpp) owns evidence and question A. The bell is recorded when the cue and caption fire. Detection restores the safe position without resetting the record. A successful answer is required before presenting the testimony. Silence uses ExpireQuestion. Replay after the report archives the completed snapshot in session memory and creates a new run. This is temporary until versioned chapter saves.
+
+The sight test traces from Faiz to Arjun in exposed zones. Crouch or group cover protects the left approach. Crossing during the distraction has a visible 12-second window. An additional boundary check prevents bypassing the test by sprinting past the encounter. Later AI work will replace these simplified rules. The near-Tara interaction checks distance and obstruction. The [route tests](../../Source/PseudoHijack/Private/Tests/PHRowTest.cpp) sweep the player capsule between waypoints and send simulated button presses.

@@ -60,4 +60,12 @@ Test-Session Interaction $game @('-PHInteractionTest','-UseFixedTimeStep','-FPS=
 Test-Session Inventory $game @('-PHInventoryTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInventoryTest: PASS'
 Test-Session Disguise $game @('-PHDisguiseTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHDisguiseTest: PASS'
 Test-Session Intervention $game @('-PHInterventionTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInterventionTest: PASS'
+$row = @('-PHRowTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720')
+foreach ($route in 'Low','Blend','Rear') {
+    $options = $row
+    if ($route -ne 'Low') { $options += "-PH$route" }
+    Test-Session "Row${route}Open" $game $options 'PHRowTest: PASS'
+    Test-Session "Row${route}Lead" $game ($options + '-PHLead') 'PHRowTest: PASS'
+}
+Test-Session RowSilent $game ($row + '-PHSilent') 'PHRowTest: PASS'
 Write-Host "PASS: $game"

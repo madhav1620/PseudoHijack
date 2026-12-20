@@ -13,6 +13,8 @@ The [Phase 3.4 marshal kit](features/inventory.md) adds four pickups, an evidenc
 The [Phase 3.5 disguise test](features/disguises.md) adds clothing, simulated witnesses and a temporary water escort.
 The [Phase 3.6 drill](features/melee.md) isolates the supported R4 intervention and handoff in the right aisle.
 
+The [Phase 3.7 mission](features/row-eight.md) starts at row 10. Use F2 during the opening or on the report for the earlier training cabin.
+
 ## Core loops · Approved at Gate 1.5
 
 **Moment to moment.** Notice a sound or gesture, choose a path through the passengers, then inspect an object or question a witness. Watch who reacts and compare the answer with its source. At row 8 the bell draws Tara's eyes down. Asking what she heard preserves that distinction. Naming the coat gives her a phrase she can repeat.
@@ -44,11 +46,11 @@ Only the [story record](adr/001-story-record.md) commits a decision. Dialogue an
 | --- | --- |
 | [Disguises](features/disguises.md) | implemented |
 | [Accidents](features/accidents.md) | designed |
-| [Crowds](features/crowds.md) | designed |
+| [Crowds](features/crowds.md) | in progress |
 | [Instinct](features/instinct.md) | designed |
 | [Firearms](features/firearms.md) | designed |
 | [Melee](features/melee.md) | implemented |
-| [Timed dialogue](features/timed-dialogue.md) | designed |
+| [Timed dialogue](features/timed-dialogue.md) | in progress |
 | [Investigation](features/investigation.md) | designed |
 | [Non-lethal solutions](features/non-lethal-solutions.md) | designed |
 | [Flowcharts](features/flowcharts.md) | designed |

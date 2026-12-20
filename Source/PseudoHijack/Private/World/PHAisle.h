@@ -12,7 +12,7 @@ namespace Aisle
     constexpr double RowEight = 8*RowSpacing;
     inline const FVector CoatAnchor(2*RowSpacing+25,-168,96);
     constexpr double Panel = 1430;
-    AActor* Build(UWorld* World);
+    AActor* Build(UWorld* World,bool Lab);
 }
 
 UCLASS()
@@ -21,4 +21,5 @@ class APHAisleHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+    void DrawMission(class APHCharacter* Player);
 };

@@ -8,6 +8,7 @@
 #include "World/PHPlayerController.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+void RunPHRowTest(UWorld* World);
 void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
 void RunPHCameraTest(UWorld* World);
@@ -26,21 +27,33 @@ APHGameMode::APHGameMode()
 
 void APHGameMode::StartPlay()
 {
-    GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->EnterCabin();
-    AActor* Rig = Aisle::Build(GetWorld());
+    auto* Session=GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    Session->EnterCabin();
+    bool Lab=Session->bDrills;
+#if WITH_DEV_AUTOMATION_TESTS
+    for (const TCHAR* Flag : {TEXT("PHMovementTest"),TEXT("PHCameraTest"),TEXT("PHInteractionTest"),
+        TEXT("PHInventoryTest"),TEXT("PHInterventionTest"),TEXT("PHDisguiseTest"),TEXT("PHTestReload")})
+        Lab |= FParse::Param(FCommandLine::Get(),Flag);
+#endif
+    AActor* Rig = Aisle::Build(GetWorld(),Lab);
     Super::StartPlay();
     if (auto* PC = GetWorld()->GetFirstPlayerController())
     {
         if (auto* Pawn = Cast<APHCharacter>(PC->GetPawn()))
         {
-            Pawn->SetActorLocationAndRotation(FVector(0,0,92),FRotator::ZeroRotator);
-            Pawn->Drill().Build(Rig);
-            Pawn->GetInventory()->BindAisle(Rig);
+            if (Lab)
+            {
+                Pawn->SetActorLocationAndRotation(FVector(0,0,92),FRotator::ZeroRotator);
+                Pawn->Drill().Build(Rig);
+                Pawn->GetInventory()->BindAisle(Rig);
+                PC->SetControlRotation(FRotator(-13,0,0));
+            }
+            else Pawn->Mission.Begin(Pawn,Rig,Session);
         }
-        PC->SetControlRotation(FRotator(-13,0,0));
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
     {
         RunPHInterventionTest(GetWorld());
     }

@@ -13,7 +13,8 @@
 - [010 · Reachable interaction targets](010-interaction.md) — accepted
 - [011 · Four-slot kit and aisle retry](011-kit.md) — accepted
 - [012 · Recognition and the volunteer crossing](012-disguise.md) — accepted
-- [013 · Supported intervention](013-intervention.md) — implemented, awaiting gate review
+- [013 · Supported intervention](013-intervention.md) — accepted
+- [014 · Mission and training mode](014-row-eight.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

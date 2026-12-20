@@ -137,6 +137,7 @@ bool UPHInventory::Apply(UPHInteractable* Target)
 
 void UPHInventory::Toggle()
 {
+    if (CastChecked<APHCharacter>(GetOwner())->Mission.Active()) return;
     if (!CastChecked<APHCharacter>(GetOwner())->InTaraView()) bOpen=!bOpen;
 }
 
@@ -155,6 +156,7 @@ namespace
 
 void UPHInventory::Save()
 {
+    if (CastChecked<APHCharacter>(GetOwner())->Mission.Active()) return;
     if (!CanRetry()) { Notify(TEXT("Leave cover or finish moving first")); return; }
     const auto* P=CastChecked<APHCharacter>(GetOwner());
     auto* SaveData=NewObject<UPHAisleSave>();
@@ -178,6 +180,7 @@ void UPHInventory::Save()
 
 void UPHInventory::Restore()
 {
+    if (CastChecked<APHCharacter>(GetOwner())->Mission.Active()) return;
     if (!CanRetry()) { Notify(TEXT("Leave cover or finish moving first")); return; }
     if (Snapshot.IsEmpty()) { Notify(TEXT("Save a checkpoint first")); return; }
     const auto* Data=Cast<UPHAisleSave>(UGameplayStatics::LoadGameFromMemory(Snapshot));

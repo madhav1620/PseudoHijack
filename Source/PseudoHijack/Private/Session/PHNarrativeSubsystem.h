@@ -14,6 +14,8 @@ class UPHNarrativeSubsystem : public UGameInstanceSubsystem
 
 public:
     void EnterCabin();
+    bool bDrills=false;
+    void ReplayPrototype();
     virtual void Deinitialize() override;
 
     UFUNCTION(BlueprintPure, Category="Story")
@@ -40,6 +42,7 @@ public:
 private:
     EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut);
     void Publish(FPHStoryEvent& Event);
+    TArray<FPHStorySnapshot> CompletedPrototypes;
     FPHStory Story;
     bool bPublishing = false;
 };

@@ -1,0 +1,111 @@
+#include "World/PHAisle.h"
+#include "World/PHCharacter.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+
+void APHAisleHUD::DrawMission(APHCharacter* Player)
+{
+    const auto& M=Player->Mission;
+    const FVector P=Player->GetActorLocation();
+    const float S=FMath::Min(Canvas->SizeX/1440.f,Canvas->SizeY/810.f);
+    const float W=Canvas->SizeX/S,H=Canvas->SizeY/S,C=W*.5f;
+    const FLinearColor Ink(.006f,.013f,.024f,.94f),Paper(.91f,.95f,1),Gold(1,.62f,.22f),
+        Mint(.29f,.9f,.75f),Red(1,.24f,.15f);
+    auto Panel=[&](float X,float Y,float L,float D,FLinearColor Tint)
+    {
+        DrawRect(Tint,X*S,Y*S,L*S,D*S);
+    };
+    auto Text=[&](FString Line,float X,float Y,float Size,FLinearColor Color,bool Center=false)
+    {
+        float Width,Height;
+        GetTextSize(Line,Width,Height,GEngine->GetMediumFont(),Size);
+        DrawText(Line,Color,(X-(Center ? Width*.5f : 0))*S,Y*S,GEngine->GetMediumFont(),Size*S);
+    };
+    if (M.Beat==EPHBeat::Report)
+    {
+        Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.85f));
+        const float X=C-520,Y=H*.5f-270;
+        Panel(X,Y,1040,540,Ink);
+        Panel(X,Y,1040,4,Gold);
+        Text(TEXT("AAJ 406     /     CHAPTER 01                                      FIELD NOTES     /     08"),X+42,Y+30,1.15f,Gold);
+        Text(TEXT("Someone in Yellow"),X+42,Y+70,2.1f,Paper);
+        Text(M.Record.bTimedOut ? TEXT("ARJUN     [Stayed silent]") : M.Record.Question==EPHQuestion::Lead ?
+            TEXT("ARJUN     The man in the yellow raincoat?") : TEXT("ARJUN     What did you hear?"),X+42,Y+152,1.22f,Mint);
+        for (int I=0; I<3; ++I) Text(M.Account(I),X+42,Y+216+I*52,1.15f,Paper);
+        Text(FString::Printf(TEXT("Approach    /    %s          Challenges    /    %d"),M.RouteName(),M.Retries),X+42,Y+391,1.f,Gold);
+        Text(TEXT("R / Menu    New run                            F2 / View    Training cabin"),X+42,Y+474,1.15f,Paper);
+        return;
+    }
+
+    Panel(36,34,404,90,Ink);
+    Panel(36,34,4,90,Gold);
+    Text(TEXT("AAJ 406     /     SOMEONE IN YELLOW"),58,48,1.f,Gold);
+    Text(M.Beat==EPHBeat::Approach ? TEXT("Reach Tara at row 08") : TEXT("The first witness"),58,78,1.38f,Paper);
+    if (M.Beat==EPHBeat::Intro)
+    {
+        Text(TEXT("F2 / View     Training cabin"),W-322,52,1.03f,Paper);
+    }
+    if (M.Beat==EPHBeat::Approach)
+    {
+        const int Row=FMath::Clamp(FMath::RoundToInt(P.X/Aisle::RowSpacing),1,18);
+        Panel(W-318,34,282,90,Ink);
+        Text(FString::Printf(TEXT("ROW  %02d     /     %s"),Row,P.Y<98 ? TEXT("LEFT") :
+            P.Y>350 ? TEXT("RIGHT") : TEXT("CROSSING")),W-297,48,1.1f,Paper);
+        const FString Status=M.Exposure>0 ? TEXT("FAIZ IS WATCHING") : M.Window>0 ?
+            FString::Printf(TEXT("CLEAR     %.1f s"),M.Window) : M.bGroup ? TEXT("BLENDING") :
+            Player->IsCrouched() ? TEXT("LOW PROFILE") : TEXT("EXPOSED");
+        Text(Status,W-297,83,1.1f,M.Exposure>0 ? Red : Mint);
+        if (M.Exposure>0) Panel(W-318,120,282*FMath::Min(1.f,M.Exposure/.55f),4,Red);
+        if (M.Window>0) Panel(W-318,120,282*M.Window/12,4,Mint);
+
+        // Top-down cabin strip. Fixed numbered rows, no omniscient enemy markers.
+        Panel(36,139,188,366,Ink);
+        const float Top=190;
+        Text(TEXT("NOSE     /     01"),56,151,.94f,Gold);
+        for (float X : {105.f,179.f}) Panel(X,Top,3,278,Paper*.55f);
+        for (int I : {2,10,16}) Panel(105,Top+I*16,77,5,Mint);
+        for (int I : {2,4,6,8,10,14})
+        {
+            const float Y=Top+I*16;
+            Text(FString::Printf(TEXT("%02d"),I),53,Y-9,1.f,I==8 ? Gold : Paper);
+            Panel(99,Y,15,3,I==8 ? Gold : Paper);
+            Panel(173,Y,15,3,Paper);
+        }
+        Text(TEXT("TARA"),119,Top+118,.85f,Gold);
+        const float DotX=105+74*FMath::Clamp(float((P.Y+18)/484),0.f,1.f);
+        const float DotY=Top+16*FMath::Clamp(float(P.X/Aisle::RowSpacing),0.f,17.f);
+        Panel(DotX-7,DotY-7,15,15,Ink);
+        Panel(DotX-5,DotY-5,11,11,Mint);
+        Text(TEXT("REAR"),55,469,.9f,Paper);
+        Panel(C-400,H-147,800,52,Ink);
+        Text(M.Hint(),C,H-135,1.16f,Gold,true);
+        Panel(0,H-64,W,64,Ink);
+        Text(TEXT("C / B    Move low         E / X    Blend at 10         Rear route    Cross behind 14 and distract at 10"),C,H-44,1.08f,Paper,true);
+    }
+    if (M.Beat==EPHBeat::Question)
+    {
+        const float Y=H-269;
+        Panel(C-599,Y,1198,230,Ink);
+        Text(M.bUntimed ? TEXT("QUESTION A     /     UNTIMED") :
+            FString::Printf(TEXT("QUESTION A     /     %.1f s until silence"),M.Remaining),C-561,Y+20,1.14f,Gold);
+        Text(TEXT("Space / A     Toggle timer"),C+282,Y+20,1.f,Paper);
+        Panel(C-599,Y,1198*(M.bUntimed ? 1.f : M.Remaining/12),4,Mint);
+        Text(TEXT("1 / D-pad down      Aapne kya suna?"),C-561,Y+80,1.22f,Paper);
+        Text(TEXT("What did you hear?"),C-561,Y+125,1.16f,Mint);
+        Text(TEXT("2 / RT      Yellow raincoat waala?"),C+24,Y+80,1.22f,Paper);
+        Text(TEXT("The man in the yellow raincoat?"),C+24,Y+125,1.16f,Mint);
+        Text(TEXT("Silence lets Tara speak first."),C-561,Y+183,1.f,Gold);
+    }
+    FString Caption=M.Caption();
+    if (!Caption.IsEmpty())
+    {
+        const float Y=H-(M.Beat==EPHBeat::Approach ? 231 : 163);
+        Panel(C-540,Y,1080,63,Ink);
+        Text(Caption,C,Y+17,1.21f,Paper,true);
+    }
+    if (M.Beat==EPHBeat::Testimony)
+    {
+        Panel(C-240,H-85,480,49,Ink);
+        Text(M.Speaker==2 ? TEXT("E / X     Review field notes") : TEXT("E / X     Listen"),C,H-73,1.12f,Gold,true);
+    }
+}

@@ -1,16 +1,16 @@
 # Pseudo Hijack | 20 December 2026
 New collaborator or AI session? Read the [workflow and phase handoff](../phases.md) alongside this live status.
 
-Phase 3.5 and the [larger cabin](features/movement.md) approved. [Phase 3.6 rescue drill](features/melee.md) implemented and awaiting creator review.
+Phase 3.6 approved. [Phase 3.7 Someone in Yellow](features/row-eight.md) implemented and awaiting creator review. The new mission launches by default. Press F2 during the opening or on the report to enter the training cabin.
 
-The [Win64 pipeline](PIPELINE.md) passed editor compilation, data validation, FirstQuestion, packaging, reload, both movement routes, camera, interactions, inventory, disguises and all 23 rescue checks. Local evidence in Saved/Logs/Pipeline-20261220-130003 and Saved/Development/Windows/PseudoHijack/Saved/*36.png. Project size about 9.46 GB. Validation reported one warning about missing optional MetaHuman content.
+The [Win64 pipeline](PIPELINE.md) passed editor compilation, validation, FirstQuestion, packaging, reload, keyboard and controller movement, camera, interactions, inventory, disguises and intervention. All seven row-eight runs passed 124 checks in total. Each approach was paired with both wordings, plus a separate silent timeout run. The first build hit a C++ name collision. A later test combined controller release and keyboard press in one frame. Separate frames fixed the report check. Final evidence in Saved/Logs/Pipeline-20261220-135918 and Saved/Development/Windows/PseudoHijack/Saved/*37.png. About 9.49 GB locally. Optional MetaHuman content remains absent.
 
-The rehearsal uses three articulated placeholders at the end of the right aisle. Leela's signal stands in for clearing the crowd. Arjun uses the existing reach gesture. The [drill](adr/013-intervention.md) resets on successful retry and cannot commit B or F. Full mission, physical contact animation and voice recording remain ahead. Simulated input and fixed test positions at 30 Hz and 1280 x 720 offscreen do not establish controller feel or 1080p performance.
+The [mission](adr/014-row-eight.md) uses scripted passengers, temporary sight checks, captioned dialogue and a synthesized bell. The exercise ends at the witness report. Tests sweep the capsule between waypoints with simulated inputs at 30 Hz, 1280 x 720 offscreen. They run in separate sessions. In-game replay, switching modes, audio by ear, physical controls, first-play duration and production performance need manual verification.
 
 ## Constraints
 Hinglish with English subtitles. Windows PC, 15 hours weekly and zero budget. Keep the revised [schedule](INTAKE.md). Respect the 25 GB project allowance until clarified. Check editor and cache space before installing.
 
 ## Next three tasks
-1. Review the rescue drill in the packaged game, including early input and replay.
-2. Record the creator's Gate 3.6 decision and resolve feedback.
-3. After approval, begin the Phase 3.7 row-eight mission greybox, reusing the two aisles.
+1. Review the question and the three approaches with the creator.
+2. Record the 3.7 decision and resolve any feedback.
+3. After approval start Phase 3.8, time unassisted runs, check replay and training access, fix blocked paths and present Gate 3.

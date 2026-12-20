@@ -1,0 +1,130 @@
+#if WITH_DEV_AUTOMATION_TESTS
+#include "World/PHCharacter.h"
+#include "World/PHInteractable.h"
+#include "World/PHInventory.h"
+#include "Session/PHNarrativeSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputKeyEventArgs.h"
+#include "TimerManager.h"
+#include "UnrealClient.h"
+
+void RunPHRowTest(UWorld* World)
+{
+    auto* PC=World->GetFirstPlayerController();
+    auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
+
+    auto* Story=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    const bool Rear=FParse::Param(FCommandLine::Get(),TEXT("PHRear"));
+    const bool Blend=FParse::Param(FCommandLine::Get(),TEXT("PHBlend"));
+    const bool Leading=FParse::Param(FCommandLine::Get(),TEXT("PHLead"));
+    const bool Silent=FParse::Param(FCommandLine::Get(),TEXT("PHSilent"));
+    FTimerHandle Timer;
+    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
+        [=,Stage=0,Passed=true,Last=EKeys::Invalid]() mutable
+    {
+        auto& M=Pawn->Mission;
+        auto Check=[&](const TCHAR* Label,bool Ok)
+        {
+            Passed &= Ok;
+            UE_LOG(LogTemp,Display,TEXT("PHRow %s %s at %s"),Label,Ok?TEXT("OK"):TEXT("FAIL"),*Pawn->GetActorLocation().ToString());
+        };
+        auto Key=[&](FKey K,bool Down)
+        {
+            PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,
+                Down?IE_Pressed:IE_Released,Down?1.f:0.f,false,FPlatformTime::Cycles64()));
+            Last=Down ? K : EKeys::Invalid;
+        };
+        if (Last.IsValid()) Key(Last,false);
+        auto Go=[&](double X,double Y)
+        {
+            const FVector Goal(X,Y,Pawn->GetActorLocation().Z);
+            Pawn->SetActorLocation(Goal,true);
+            Check(TEXT("Walkable"),FVector::Dist2D(Goal,Pawn->GetActorLocation())<2);
+        };
+        auto Shot=[&](const TCHAR* Name)
+        {
+            if (Blend || Silent) return;
+            FString File=FString(Name)+(Rear ? TEXT("Rear") : TEXT("Low"))+(Leading ? TEXT("Lead") : TEXT("Open"));
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/File+TEXT("37.png"),true,false);
+        };
+        switch(Stage++)
+        {
+        case 0:
+            Check(TEXT("Bell"),M.Active() && M.Record.Revision==1 &&
+                M.Record.Facts.HasTagExact(FGameplayTag::RequestGameplayTag(TEXT("Evidence.Row08.BagBell"))));
+            Shot(TEXT("Bell"));
+            break;
+        case 1:
+            if (M.Beat==EPHBeat::Intro && World->GetTimeSeconds()<13) { --Stage; break; }
+            Check(TEXT("Start"),M.Beat==EPHBeat::Approach);
+            Go(1250,-18);
+            break;
+        case 2: Check(TEXT("Sight"),M.Exposure>0); break;
+        case 3:
+            Check(TEXT("Retry"),M.Retries==1 && Pawn->GetActorLocation().X>1300 && Story->GetSnapshot().Revision==1);
+            if (Rear) Go(2015,-18);
+            else Key(Blend ? EKeys::Gamepad_FaceButton_Left : EKeys::C,true);
+            break;
+        case 4:
+            if (Rear) Go(2015,466);
+            else Check(TEXT("Cover"),Blend ? M.bGroup : Pawn->IsCrouched());
+            break;
+        case 5: if (Rear) Go(1340,466); break;
+        case 6:
+            if (Rear)
+            {
+                Check(TEXT("Rear"),M.bRear);
+                Key(EKeys::E,true);
+            }
+            break;
+        case 7:
+            if (Rear)
+            {
+                Check(TEXT("Distraction"),M.Window>10);
+                Go(1340,215);
+            }
+            break;
+        case 8: if (Rear) Go(1340,-18); break;
+        case 9: Go(1200,-18); break;
+        case 10: Go(1125,-18); break;
+        case 11:
+            Check(TEXT("Path"),M.Retries==1 && M.Route==(Rear ? EPHPath::Rear : Blend ? EPHPath::Group : EPHPath::Low));
+            Shot(TEXT("Approach"));
+            Key(EKeys::E,true);
+            break;
+        case 12: Check(TEXT("Prompt"),M.Beat==EPHBeat::Question); Key(EKeys::SpaceBar,true); break;
+        case 13: Check(TEXT("Untimed"),M.bUntimed && M.Remaining>10); Shot(TEXT("Question")); break;
+        case 14:
+            if (Silent) Key(EKeys::SpaceBar,true);
+            else Key(Leading ? EKeys::Two : EKeys::Gamepad_DPad_Down,true);
+            break;
+        case 15:
+            if (Silent && M.Beat==EPHBeat::Question && World->GetTimeSeconds()<33) { --Stage; break; }
+            Check(TEXT("QuestionA"),M.Beat==EPHBeat::Testimony && M.Record.Revision==2 &&
+                M.Record.Question==(Leading ? EPHQuestion::Lead : EPHQuestion::Open) && M.Record.bTimedOut==Silent);
+            Key(EKeys::One,true);
+            break;
+        case 16:
+            Check(TEXT("SingleCommit"),Story->GetSnapshot().Revision==2 && M.Speaker==0);
+            Key(EKeys::E,true);
+            break;
+        case 17:
+            Check(TEXT("Leela"),M.Speaker==1 && FString(M.Account(1)).Contains(TEXT("yellow"))==Leading);
+            Shot(TEXT("Leela"));
+            break;
+        case 18: Key(EKeys::Gamepad_FaceButton_Left,true); break;
+        case 19:
+            Check(TEXT("Joseph"),M.Speaker==2 && FString(M.Account(2)).Contains(TEXT("Yellow"))==Leading);
+            break; // Let the shared interact action return to idle between X and E.
+        case 20: Key(EKeys::E,true); break;
+        case 21: Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
+        case 22:
+            UE_LOG(LogTemp,Display,TEXT("PHRowTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+            break;
+        }
+    }),.4f,true,2.f);
+}
+#endif

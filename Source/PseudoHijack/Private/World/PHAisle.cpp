@@ -11,7 +11,7 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-AActor* Aisle::Build(UWorld* World)
+AActor* Aisle::Build(UWorld* World,bool Lab)
 {
     // One instanced batch per finish and collision type. Lengths are centimetres.
     auto* Rig = World->SpawnActor<AActor>();
@@ -127,11 +127,14 @@ AActor* Aisle::Build(UWorld* World)
         }
         Box(Ink,Cart,S*68,6,49,16,12);
     }
+    if (Lab)
+    {
     Box(Solid|Ink,Panel,0,78,45,70,156);
     Box(Brass,Panel-24,0,120,5,63,60);
     Box(Navy,Panel-27,0,120,4,57,54);
     Box(Glow|0xffb754,Panel-30,0,120,3,33,7);
 
+    }
     auto Anchor = [&](FName Id, FVector Point, const TCHAR* Prompt, const TCHAR* Repeat, const TCHAR* Note)
     {
         auto* Target = NewObject<UPHInteractable>(Rig,Id);
@@ -144,9 +147,12 @@ AActor* Aisle::Build(UWorld* World)
         Target->RegisterComponent();
         return Target;
     };
+    if (Lab)
+    {
     auto* Call = Anchor(TEXT("CrewPanel"),{Panel-37,0,120},TEXT("Call crew"),TEXT("Reset call"),TEXT(""));
     Call->Kind=EPHInteraction::Switch;
     Call->ReachCm=86;
+    }
 
     // 2C: folded raincoat with a turned sleeve and broken seam.
     const double Coat = 2*RowSpacing+12;
@@ -185,6 +191,8 @@ AActor* Aisle::Build(UWorld* World)
     Box(Shade,Bag-5,104,85,11,11,2);
     Anchor(TEXT("Bag"),{Bag-5,103,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
         TEXT("ROW 08    /    A small brass bell hangs from the zip."));
+    if (Lab)
+    {
     // Reversible test stations. The row-eight evidence bag stays independent.
     auto Station = [&](FName Id, FVector P, const TCHAR* Prompt, float Range)
     {
@@ -220,6 +228,7 @@ AActor* Aisle::Build(UWorld* World)
     Rail->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
     Rail->CreateDynamicMaterialInstance(0,Paint)->SetVectorParameterValue(TEXT("Color"),FLinearColor(1,.21f,.03f));
     Rail->RegisterComponent();
+    }
     for (auto& Pair : Batches)
     {
         const uint32 Finish = Pair.Key;
@@ -253,7 +262,7 @@ AActor* Aisle::Build(UWorld* World)
         Bulb->SetIntensity(7200);
         Bulb->SetLightColor(I==2 || I==5 ? FLinearColor(1,.67f,.4f) : FLinearColor(.63f,.81f,1));
     }
-    PHItems::Place(Rig);
+    if (Lab) PHItems::Place(Rig);
     return Rig;
 }
 
@@ -262,6 +271,7 @@ void APHAisleHUD::DrawHUD()
     Super::DrawHUD();
     auto* Player = Cast<APHCharacter>(GetOwningPawn());
     if (!Player || !Canvas) return;
+    if (Player->Mission.Active()) { DrawMission(Player); return; }
     const float Scale = Canvas->SizeX/1440.f;
     const float Bottom = Canvas->SizeY/Scale;
     const FLinearColor Gold(1,.61f,.21f), White(.9f,.95f,1), Ink(.006f,.013f,.028f,.89f);
@@ -357,6 +367,7 @@ void APHAisleHUD::DrawHUD()
     DrawRect(Ink,0, (Bottom-57)*Scale,Canvas->SizeX,57*Scale);
     Label(TEXT("WASD  Move     Mouse  Look     Shift  Run     C  Crouch     Q  Cover     Space  Vault     E  Interact"),40,Bottom-40,1.1f,White);
     Label(TEXT("V / RB  Shoulder     T / Y  Tara"),1070,Bottom-40,1.1f,Gold);
+    Label(TEXT("F2    /    Row 08 mission"),60,365,1.f,White);
     if (Inventory->Open())
     {
         const float Top=FMath::Max(102.f,(Bottom-438)/2);

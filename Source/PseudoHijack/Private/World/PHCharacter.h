@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "World/PHDisguise.h"
 #include "World/PHIntervention.h"
+#include "World/PHRowEight.h"
 #include "PHCharacter.generated.h"
 
 struct FInputActionValue;
@@ -21,6 +22,7 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const FPHDisguise& Clothes() const { return Outfit; }
+    FPHRowEight Mission;
     FPHIntervention& Drill() { return Intervention; }
     bool NearCart() const;
     UPHInteractable* InteractionTarget() const;
@@ -48,6 +50,10 @@ private:
     int32 LastFabric = -1;
     UPROPERTY() TObjectPtr<class UPHInventory> Inventory;
     void ToggleTara();
+    void OpenQuestion();
+    void LeadQuestion();
+    void RestartMission();
+    void SwitchMode();
     void SwapShoulder();
     void UpdateBodyVisibility(const FVector& Eye);
     void Move(const FInputActionValue& Value);

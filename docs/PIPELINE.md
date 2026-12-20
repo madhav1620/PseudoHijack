@@ -18,8 +18,9 @@ For a custom engine location, append `-Engine 'D:\UE_5.8\Engine'`. The script st
 8. Run the [inventory route](features/inventory.md) with `-PHInventoryTest`. Require `PHInventoryTest: PASS` in Inventory.log. Check the pickup, inventory and secured screenshots alongside the simulated keyboard and controller checks.
 9. Run the [disguise route](features/disguises.md) with `-PHDisguiseTest`. Require `PHDisguiseTest: PASS` in Disguise.log. Review Shirt35, Tee35, Shoulder35, Seen35, Denied35 and Escort35 screenshots.
 10. Run the [rescue drill](features/melee.md) with `-PHInterventionTest`. Require `PHInterventionTest: PASS` in Intervention.log. Inspect Warning36, Clear36, Release36, Handoff36 and Safe36.
+11. Run [row eight](features/row-eight.md) in seven standalone sessions. Require `PHRowTest: PASS` for Low, Blend and Rear paired with Open and Lead, plus RowSilent. Each route includes a detection retry. The test moves the capsule between waypoints and injects actions.
 
-For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. Entry populates the test aisle at runtime as of Phase 3.1. Alt+F4 closes the window.
+For a manual launch open `Saved/Development/Windows/PseudoHijack.exe`. Keep the entire Windows folder together. Row eight launches by default. Press F2 during the opening or on the report for the previous drills. Entry populates the test aisle at runtime as of Phase 3.1. Alt+F4 closes the window.
 
 ## Gate 2.5 evidence · 19 December 2026
 

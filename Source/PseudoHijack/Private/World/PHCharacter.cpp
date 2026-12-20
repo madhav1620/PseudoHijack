@@ -1,5 +1,8 @@
 #include "World/PHCharacter.h"
 #include "World/PHInteractable.h"
+#include "Session/PHNarrativeSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
 #include "World/PHInventory.h"
 #include "World/PHAisle.h"
 #include "Camera/CameraComponent.h"
@@ -90,7 +93,36 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::Tab,EKeys::Gamepad_DPad_Up),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Toggle);
     Enhanced->BindAction(Button(EKeys::F5,EKeys::Gamepad_DPad_Left),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Save);
     Enhanced->BindAction(Button(EKeys::F9,EKeys::Gamepad_DPad_Right),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Restore);
+    Enhanced->BindAction(Button(EKeys::One,EKeys::Gamepad_DPad_Down),ETriggerEvent::Started,this,&ThisClass::OpenQuestion);
+    Enhanced->BindAction(Button(EKeys::Two,EKeys::Gamepad_RightTrigger),ETriggerEvent::Started,this,&ThisClass::LeadQuestion);
+    Enhanced->BindAction(Button(EKeys::R,EKeys::Gamepad_Special_Right),ETriggerEvent::Started,this,&ThisClass::RestartMission);
+    Enhanced->BindAction(Button(EKeys::F2,EKeys::Gamepad_Special_Left),ETriggerEvent::Started,this,&ThisClass::SwitchMode);
     System->AddMappingContext(Controls,0);
+}
+
+void APHCharacter::OpenQuestion()
+{
+    if (Mission.Active()) Mission.Answer(EPHQuestion::Open);
+}
+
+void APHCharacter::LeadQuestion()
+{
+    if (Mission.Active()) Mission.Answer(EPHQuestion::Lead);
+}
+
+void APHCharacter::RestartMission()
+{
+    if (!Mission.Active() || Mission.Beat!=EPHBeat::Report) return;
+    GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->ReplayPrototype();
+    UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
+}
+
+void APHCharacter::SwitchMode()
+{
+    if (Mission.Active() && Mission.Beat!=EPHBeat::Intro && Mission.Beat!=EPHBeat::Report) return;
+    auto* Session=GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    Session->bDrills=Mission.Active();
+    UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
 }
 
 void APHCharacter::EndPlay(const EEndPlayReason::Type Reason)
@@ -124,7 +156,7 @@ void APHCharacter::SwapShoulder()
 
 void APHCharacter::ToggleTara()
 {
-    SetTaraView(!bTaraView);
+    if (!Mission.Active()) SetTaraView(!bTaraView);
 }
 
 bool APHCharacter::SetTaraView(bool bEnabled)
@@ -156,7 +188,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
 
 void APHCharacter::Move(const FInputActionValue& Value)
 {
-    if (Vaulting() || bTaraView) return;
+    if (Vaulting() || bTaraView || Mission.Locked()) return;
     const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
     const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
     const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
@@ -188,13 +220,14 @@ void APHCharacter::Run(const FInputActionValue& Value)
 
 void APHCharacter::Duck()
 {
-    if (Vaulting() || bTaraView) return;
+    if (Vaulting() || bTaraView || Mission.Locked()) return;
     bCover = false;
     if (bIsCrouched) UnCrouch(); else Crouch();
 }
 
 bool APHCharacter::NearCart() const
 {
+    if (Mission.Active()) return false;
     const auto P = GetActorLocation();
     return FMath::Abs(P.X-Aisle::Cart) < 148 && FMath::Abs(P.Y) < 85;
 }
@@ -212,7 +245,7 @@ bool APHCharacter::PanelOn() const
 
 void APHCharacter::Cover()
 {
-    if (Vaulting() || bTaraView) return;
+    if (Vaulting() || bTaraView || Mission.Locked()) return;
     if (bCover) { bCover = false; UnCrouch(); return; }
     if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     auto P = GetActorLocation();
@@ -226,6 +259,7 @@ void APHCharacter::Cover()
 
 void APHCharacter::Vault()
 {
+    if (Mission.Active()) { Mission.ToggleTime(); return; }
     if (bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     // Flying automatically ends crouch. Resolve the full capsule before sampling the arc.
     UnCrouch();
@@ -247,6 +281,7 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
+    if (Mission.Active()) { Mission.Use(); return; }
     // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
     if (auto* Target = InteractionTarget())
     {
@@ -276,6 +311,7 @@ void APHCharacter::Interact()
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (Mission.Active()) Mission.Tick(Dt);
     Intervention.Update(Dt,GetActorLocation());
     if (Outfit.UpdateRoute(GetActorLocation()))
     {

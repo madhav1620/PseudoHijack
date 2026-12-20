@@ -6,6 +6,13 @@ void UPHNarrativeSubsystem::Publish(FPHStoryEvent& Event)
     Event.Broadcast(Story.Read());
 }
 
+void UPHNarrativeSubsystem::ReplayPrototype()
+{
+    if (bPublishing || Story.Read().Question==EPHQuestion::Unasked) return;
+    CompletedPrototypes.Add(Story.Read());
+    Story=FPHStory();
+}
+
 void UPHNarrativeSubsystem::EnterCabin()
 {
     check(IsInGameThread());
