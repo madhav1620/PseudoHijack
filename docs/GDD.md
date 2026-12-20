@@ -10,6 +10,7 @@ See the [production schedule and vertical slice criteria](PLAN.md) and [Unreal c
 The [Phase 3.1 test aisle](features/movement.md) exercises locomotion, cover, vaulting and the crew call panel. The [Phase 3.2 camera](features/camera.md) adds shoulder orbit and a preview of Tara's row-eight perspective.
 The [Phase 3.3 interaction test](features/interaction.md) adds reachable inspections of the coat, seat card and bag.
 The [Phase 3.4 marshal kit](features/inventory.md) adds four pickups, an evidence locker and an in-memory retry.
+The [Phase 3.5 disguise test](features/disguises.md) adds clothing, simulated witnesses and a temporary water escort.
 
 ## Core loops · Approved at Gate 1.5
 
@@ -40,7 +41,7 @@ Only the [story record](adr/001-story-record.md) commits a decision. Dialogue an
 
 | Feature | Status |
 | --- | --- |
-| [Disguises](features/disguises.md) | designed |
+| [Disguises](features/disguises.md) | implemented |
 | [Accidents](features/accidents.md) | designed |
 | [Crowds](features/crowds.md) | designed |
 | [Instinct](features/instinct.md) | designed |

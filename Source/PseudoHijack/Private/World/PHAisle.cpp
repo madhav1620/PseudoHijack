@@ -149,6 +149,41 @@ AActor* Aisle::Build(UWorld* World)
     Box(Shade,Bag-5,104,85,11,11,2);
     Anchor(TEXT("Bag"),{Bag-5,103,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
         TEXT("ROW 08    /    A small brass bell hangs from the zip."));
+    // Reversible test stations. The row-eight evidence bag stays independent.
+    auto Station = [&](FName Id, FVector P, const TCHAR* Prompt, float Range)
+    {
+        auto* T = Anchor(Id,P,Prompt,TEXT(""),TEXT(""));
+        T->Kind = EPHInteraction::Disguise;
+        T->ReachCm = Range;
+        return T;
+    };
+    Station(TEXT("PersonalBag"),{466,-118,107},TEXT("Stow overshirt"),128);
+    Box(0x634330,473,-122,104,12,40,31);
+    Box(Brass,466,-122,109,3,41,4);
+    Box(Ink,473,-122,122,6,19,7);
+    Station(TEXT("Joseph"),{466,118,113},TEXT("Joseph / Private talk"),128);
+    Box(Brass,473,122,113,8,36,26);
+    Box(Ink,467,122,113,5,22,4);
+
+    Station(TEXT("Leela"),{1230,112,115},TEXT("Leela / Carry water"),112);
+    Box(Navy,1230,132,49,51,30,98);
+    for (int J=-1; J<=1; ++J)
+    {
+        Box(0x279ac8,1230+J*14,124,111,11,11,26);
+        Box(Mist,1230+J*14,124,125,6,6,4);
+    }
+    Box(Glow|0x1387cb,1340,168,1,6,229,0.5);
+    auto* Crossing = Station(TEXT("Crossing"),{1340,154,109},TEXT("Middle crossing"),118);
+    auto* Rail = NewObject<UStaticMeshComponent>(Rig);
+    Rail->SetupAttachment(Crossing);
+    Rail->SetStaticMesh(Cube);
+    Rail->SetRelativeLocation({9,11,0});
+    Rail->SetRelativeScale3D({3.25,.09,.11});
+    Rail->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    Rail->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Rail->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+    Rail->CreateDynamicMaterialInstance(0,Paint)->SetVectorParameterValue(TEXT("Color"),FLinearColor(1,.21f,.03f));
+    Rail->RegisterComponent();
     for (auto& Pair : Batches)
     {
         const uint32 Finish = Pair.Key;
@@ -229,6 +264,14 @@ void APHAisleHUD::DrawHUD()
         break;
     }
     Label(Task,61,162,1.12f,Next ? White : Mint);
+    const auto& Outfit = Player->Clothes();
+    DrawRect(Ink,40*Scale,203*Scale,374*Scale,101*Scale);
+    Label(Outfit.bTee ? TEXT("PLAIN TEE") : TEXT("CHARCOAL SHIRT"),61,211,1.06f,Gold);
+    Label(Outfit.bSawChange ? TEXT("4D saw the change") : Outfit.Recognises(EPHWitness::Traveller) ?
+        TEXT("4D tracks the dark shirt") : TEXT("4D lost you  /  Tara knows you"),61,239,1.f,White);
+    Label(Outfit.Escorted() ? (Outfit.Task == EPHWaterTask::Across ? TEXT("Water delivered  /  Walk back") :
+        TEXT("Water escort  /  Follow blue line")) : Outfit.bApron ? TEXT("Return apron at blue bottles") :
+        Player->GetActorLocation().X<610 ? TEXT("4C bag  /  Crouch for privacy") : TEXT("Leela  /  Blue bottles on right"),61,268,1.f,Mint);
     const FString State = Player->Vaulting()? TEXT("VAULT") : Player->InCover()? TEXT("COVER") :
         Player->bIsCrouched ? TEXT("CROUCH") : Player->GetVelocity().Size2D()<2 ? TEXT("IDLE") :
         Player->Running()? TEXT("RUN") : TEXT("WALK");

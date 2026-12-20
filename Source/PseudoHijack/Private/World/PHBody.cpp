@@ -44,7 +44,7 @@ void APHCharacter::CreateBody()
 
 void APHCharacter::Animate(float Dt)
 {
-    constexpr uint32 Ink=0x111827, Coat=0x354967, Skin=0xb07553, Hair=0x211a1d, Shoe=0x171924;
+    constexpr uint32 Ink=0x111827, Coat=0x343945, Skin=0xb07553, Hair=0x211a1d, Shoe=0x171924;
     constexpr uint32 Colors[] = {Ink,Coat,Coat,Skin,Skin,Hair,Ink,0x751f27,
         Ink,Ink,Shoe,Coat,Coat,Skin,Skin,Hair,Ink,Ink,Shoe,Coat,Coat,Skin,Skin,Hair};
     if (!Cast<UMaterialInstanceDynamic>(Parts[0]->GetMaterial(0)))
@@ -53,6 +53,20 @@ void APHCharacter::Animate(float Dt)
         {
             auto* M = Parts[I]->CreateDynamicMaterialInstance(0);
             M->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor(Colors[I]|0xff000000)));
+        }
+    }
+    const int32 Fabric = (Outfit.bTee ? 1 : 0) + (Outfit.bApron ? 2 : 0);
+    if (LastFabric != Fabric)
+    {
+        LastFabric = Fabric;
+        for (int I : {1,2,7,11,12,19,20})
+        {
+            uint32 Tint = Outfit.bTee ? 0xece1c7 : Coat;
+            if (I==7) Tint = Outfit.bApron ? 0xffbb45 : 0x751f27;
+            if (Outfit.bTee && (I==12 || I==20)) Tint = Skin;
+            if (Outfit.bApron && I==1) Tint = 0x00a6ab;
+            CastChecked<UMaterialInstanceDynamic>(Parts[I]->GetMaterial(0))->SetVectorParameterValue(
+                TEXT("Color"),FLinearColor::FromSRGBColor(FColor(Tint|0xff000000)));
         }
     }
     auto Place = [this](int I, FVector P, FVector Size, FRotator R=FRotator::ZeroRotator)

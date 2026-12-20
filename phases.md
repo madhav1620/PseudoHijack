@@ -2,16 +2,16 @@
 
 **Start here if you have the repository but no chat history.** Read [STATE.md](docs/STATE.md) for the live gate. This file explains how to work, where the code lives and what counts as progress. You do not need the original conversation or its attachments.
 
-| Handoff snapshot | 19 December 2026 |
+| Handoff snapshot | 20 December 2026 |
 | --- | --- |
 | Last verified gameplay commit | [db6ec48](https://github.com/madhav1620/PseudoHijack/commit/db6ec482a11b18a8575c4df336521a053c7a2aaf) on private `main` |
-| Approved | Intake, design, technical foundation and gameplay through **3.3** |
-| Implemented and tested, awaiting creator review | **3.4** · Marshal kit, evidence locker and in-memory checkpoint |
-| Next after explicit approval | **3.5** · Clothing, recognition and a temporary volunteer escort |
+| Approved | Intake, design, technical foundation and gameplay through **3.4** |
+| Current gate | **3.5** · [Clothing, recognition and a temporary volunteer escort](docs/features/disguises.md) |
+| Next after explicit approval | **3.6** · Non-lethal intervention and safe handoff |
 | Project | [PseudoHijack.uproject](PseudoHijack.uproject) · Windows x64 · Unreal Engine 5.8.4 · C++ |
 | Current playable scope | One generated test aisle, placeholder character and isolated mechanics. The complete mission and branching campaign are still ahead. |
 
-**A push, a green test or a request to update documentation does not approve a gate.** If the creator has since approved 3.4, record that decision and follow the newer instruction. If the snapshot is old, check the latest state and commits before selecting work.
+**A push, a green test or a request to update documentation does not approve a gate.** If the snapshot is old, check the latest state and commits before selecting work.
 
 [Start a session](#start-a-session) · [Build and play](#build-and-play) · [Code map](#code-map) · [Next gate](#phase-35-work-order) · [Roadmap](#production-roadmap) · [Verification](#verification-and-troubleshooting) · [Close a session](#close-a-session)
 
@@ -212,8 +212,8 @@ Skills · `prototype-fast`, `unreal-enhanced-input`, `input-systems`, `camera-sy
 | 3.1 | Approved · `c11b9cf` | [Movement](docs/features/movement.md), visible aisle, cover, crouching, vault and panel |
 | 3.2 | Approved · `fa5d934` | [Camera](docs/features/camera.md), seat collision, shoulder swap and reversible cut |
 | 3.3 | Approved · `be00909` | [Interaction](docs/features/interaction.md), reachable prompts, observation counter and occlusion |
-| 3.4 | Review pending · `db6ec48` | [Inventory](docs/features/inventory.md), four pickups, use order, duplicate prevention and retry |
-| 3.5 | Next after approval | [Disguise work order](#phase-35-work-order) |
+| 3.4 | Approved · `db6ec48` | [Inventory](docs/features/inventory.md), four pickups, use order, duplicate prevention and retry |
+| 3.5 | Current gate | [Disguise work order](#phase-35-work-order) |
 | 3.6 | Planned | Isolated non-lethal intervention and safe handoff. Keep free gunplay, lethal accidents and a kill/drag/hide sandbox deferred. No extra reflex check changes F. |
 | 3.7 | Planned | Two aisles, three crossings, rows 2/4/6/8/10/14. Add temporary sight checks, captioned bell, question A and two visible witness reactions. |
 | 3.8 | Planned | Playtest, tune, retest failures, record effort and decide what to keep. |
@@ -327,6 +327,7 @@ Use the [pipeline](docs/PIPELINE.md) for runtime changes. Inspect the latest run
 | Camera | `Camera.log` contains `PHCameraTest: PASS`. The baseline has 12 checks. |
 | Interactions | `Interaction.log` contains `PHInteractionTest: PASS`. The baseline has 17 checks. |
 | Inventory | `Inventory.log` contains `PHInventoryTest: PASS`. The baseline has 28 checks. |
+| Disguises | `Disguise.log` contains `PHDisguiseTest: PASS`. See [the packaged route](Source/PseudoHijack/Private/Tests/PHDisguiseTest.cpp) and [recognition rules](Source/PseudoHijack/Private/World/PHDisguise.h). |
 
 ```powershell
 $latest = Get-ChildItem .\Saved\Logs -Directory -Filter 'Pipeline-*' |

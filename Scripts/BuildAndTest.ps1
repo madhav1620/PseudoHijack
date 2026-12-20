@@ -58,4 +58,5 @@ Test-Session Controller $game ($movement + '-PHPad') 'PHMovementTest: PASS'
 Test-Session Camera $game @('-PHCameraTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHCameraTest: PASS'
 Test-Session Interaction $game @('-PHInteractionTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInteractionTest: PASS'
 Test-Session Inventory $game @('-PHInventoryTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInventoryTest: PASS'
+Test-Session Disguise $game @('-PHDisguiseTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHDisguiseTest: PASS'
 Write-Host "PASS: $game"

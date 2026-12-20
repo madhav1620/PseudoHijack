@@ -12,6 +12,7 @@ void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
 void RunPHCameraTest(UWorld* World);
 void RunPHInteractionTest(UWorld* World);
+void RunPHDisguiseTest(UWorld* World);
 void RunPHInventoryTest(UWorld* World);
 #endif
 
@@ -37,7 +38,11 @@ void APHGameMode::StartPlay()
         PC->SetControlRotation(FRotator(-13,0,0));
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHInventoryTest")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHDisguiseTest")))
+    {
+        RunPHDisguiseTest(GetWorld());
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHInventoryTest")))
     {
         RunPHInventoryTest(GetWorld());
     }

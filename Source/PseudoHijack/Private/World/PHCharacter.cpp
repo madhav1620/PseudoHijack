@@ -250,7 +250,11 @@ void APHCharacter::Interact()
     // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
     if (auto* Target = InteractionTarget())
     {
-        if (!Inventory->Apply(Target)) return;
+        if (Target->Kind == EPHInteraction::Disguise)
+        {
+            if (!UseStation(Target)) return;
+        }
+        else if (!Inventory->Apply(Target)) return;
         const FVector Facing = (Target->GetComponentLocation()-GetActorLocation()).GetSafeNormal2D();
         if (!Facing.IsNearlyZero()) SetActorRotation(Facing.Rotation());
         if (Target->Kind==EPHInteraction::Inspect) Inspections.Add(Target->Id);
@@ -265,6 +269,11 @@ void APHCharacter::Interact()
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (Outfit.UpdateRoute(GetActorLocation()))
+    {
+        RefreshOutfit();
+        Inventory->Notify(TEXT("Escort ended. Return the apron to Leela."));
+    }
     if (ObservationTime>0 && (ObservationTime-=Dt)<=0) Observation=FText::GetEmpty();
     if (Vaulting())
     {

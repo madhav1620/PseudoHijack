@@ -11,7 +11,8 @@
 - [008 · Movement test aisle](008-movement.md) — accepted
 - [009 · Shoulder orbit and row-eight cutaway](009-camera.md) — accepted
 - [010 · Reachable interaction targets](010-interaction.md) — accepted
-- [011 · Four-slot kit and aisle retry](011-kit.md) — implemented, awaiting gate review
+- [011 · Four-slot kit and aisle retry](011-kit.md) — accepted
+- [012 · Recognition and the volunteer crossing](012-disguise.md) — implemented, awaiting gate review
 
 ## Gate 1.8 evidence
 

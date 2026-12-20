@@ -2,6 +2,7 @@
 #include "World/PHCharacter.h"
 #include "World/PHInteractable.h"
 #include "Engine/World.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -61,7 +62,12 @@ void UPHInventory::BindAisle(AActor* Rig)
 {
     TInlineComponentArray<UPHInteractable*> Components(Rig);
     Targets.Reset();
-    for (auto* Target : Components) Targets.Add(Target);
+    for (auto* Target : Components)
+    {
+        Targets.Add(Target);
+        if (Target->Id == TEXT("Crossing"))
+            CastChecked<APHCharacter>(GetOwner())->WaterBarrier = CastChecked<UStaticMeshComponent>(Target->GetChildComponent(0));
+    }
     Refresh();
 }
 
@@ -199,12 +205,18 @@ void UPHInventory::Restore()
     P->GetController()->SetControlRotation(FRotator(-13,0,0));
     P->Observation=FText::GetEmpty();
     P->Reach=0;
+    if (P->Outfit.bApron)
+    {
+        P->Outfit.VisitLeela();
+        P->RefreshOutfit();
+    }
     Kit=Data->Kit;
     P->Inspections=Data->Inspections;
     for (const auto& Weak : Targets)
     {
         auto* T=Weak.Get();
         if (!T) continue;
+        if (T->Id==TEXT("Leela")) T->Prompt=FText::FromString(TEXT("Leela / Carry water"));
         if (T->Kind==EPHInteraction::Inspect) T->bUsed=P->Inspected(T->Id);
         if (T->Id==TEXT("CrewPanel")) { T->bUsed=Data->bCalled; P->Panel=T; }
     }

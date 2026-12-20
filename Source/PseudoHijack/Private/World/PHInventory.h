@@ -66,6 +66,7 @@ public:
     FString Message() const;
 
 private:
+    friend class APHCharacter;
     void Refresh();
     void Notify(FString Text);
     bool CanRetry() const;

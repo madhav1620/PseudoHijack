@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "World/PHDisguise.h"
 #include "PHCharacter.generated.h"
 
 struct FInputActionValue;
@@ -18,6 +19,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    const FPHDisguise& Clothes() const { return Outfit; }
     bool NearCart() const;
     UPHInteractable* InteractionTarget() const;
     bool Inspected(FName Id) const { return Inspections.Contains(Id); }
@@ -36,6 +38,11 @@ public:
 
 private:
     friend class UPHInventory;
+    FPHDisguise Outfit;
+    TWeakObjectPtr<UStaticMeshComponent> WaterBarrier;
+    bool UseStation(UPHInteractable* Station);
+    void RefreshOutfit();
+    int32 LastFabric = -1;
     UPROPERTY() TObjectPtr<class UPHInventory> Inventory;
     void ToggleTara();
     void SwapShoulder();

@@ -1,14 +1,16 @@
-# Pseudo Hijack | 19 December 2026
+# Pseudo Hijack | 20 December 2026
 New collaborator or AI session? Read the [workflow and phase handoff](../phases.md) alongside this live status.
 
-Phase 3.3 approved. [Phase 3.4 marshal kit](features/inventory.md) presented for review.
-The Win64 [pipeline](PIPELINE.md) passed editor compilation, validation, FirstQuestion, packaging, story reload, both movement routes, 12 camera checks, 17 interaction checks and 28 inventory checks. See Saved/Logs/Pipeline-20261219-232111. The inventory exercise uses simulated input at 30 Hz and 1280 x 720. Four items use stable IDs. F5 and F9 save and restore one checkpoint in memory for the current pawn. The test verified prop visibility, reuse prevention and preservation of a committed story fact. Project size approximately 9.43 GB.
-Physical hardware feel remains untested. The temporary rig uses sampled walking motion and procedural poses. Optional MetaHuman content remains absent. No mission, passengers or disk saves yet.
+Phase 3.4 approved. [Phase 3.5 disguises](features/disguises.md) implemented and awaiting creator review.
+
+The [Win64 pipeline](PIPELINE.md) passed editor compilation, data validation, FirstQuestion, packaging, reload, keyboard and controller movement, camera, interactions, inventory and all 32 disguise checks. Local logs in Saved/Logs/Pipeline-20261220-120138. See [recognition and retry](adr/012-disguise.md). The project including generated output measures about 9.44 GB.
+
+The prototype uses scripted witnesses, fixed stations and a marked crossing. Crouching at the bag represents concealment. No moving passenger group or full mission yet. Tests used simulated input and swept movement at 30 Hz and 1280 x 720 offscreen. Physical controller feel and 1080p performance remain untested. The temporary rig uses sampled walking motion and procedural poses. Optional MetaHuman content remains absent.
 
 ## Constraints
 Hinglish with English subtitles. Windows PC, 15 hours weekly and zero budget. Keep the revised [schedule](INTAKE.md). Respect the 25 GB project allowance until clarified. Check editor and cache space before installing.
 
 ## Next three tasks
-1. Review the inventory playtest and Gate 3.4.
-2. After approval, begin Phase 3.5 with plain clothes and a shirt change.
-3. Test face recognition and the volunteer escort rules.
+1. Review the bag, water crossing, Joseph and checkpoint route in the packaged game.
+2. Record the creator's Gate 3.5 decision and resolve any feedback.
+3. Only after approval, start Phase 3.6 with isolated non-lethal intervention and safe handoff.
