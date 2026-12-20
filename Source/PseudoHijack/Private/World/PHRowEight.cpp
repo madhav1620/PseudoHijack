@@ -2,13 +2,12 @@
 #include "World/PHCharacter.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "Components/AudioComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "World/PHGameMode.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "Kismet/GameplayStatics.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundWaveProcedural.h"
 
 namespace
@@ -19,47 +18,13 @@ namespace
 
 void FPHRowEight::BuildFigures(AActor* Rig)
 {
-    auto* Ball=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-    auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    auto Figure=[&](FVector Point,uint32 Shirt,double Yaw)
-    {
-        auto* Root=NewObject<USceneComponent>(Rig);
-        Root->SetupAttachment(Rig->GetRootComponent());
-        Root->SetRelativeLocation(Point);
-        Root->SetRelativeRotation(FRotator(0,Yaw,0));
-        Root->RegisterComponent();
-        Figures.Add(Root);
-        auto Part=[&](FVector P,FVector Size,uint32 Color)
-        {
-            auto* M=NewObject<UStaticMeshComponent>(Rig);
-            M->SetupAttachment(Root);
-            M->SetRelativeLocation(P);
-            M->SetRelativeScale3D(Size/100.);
-            M->SetStaticMesh(Ball);
-            M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            M->SetCanEverAffectNavigation(false);
-            M->CreateDynamicMaterialInstance(0,Paint)->SetVectorParameterValue(TEXT("Color"),
-                FLinearColor::FromSRGBColor(FColor(Color|0xff000000)));
-            M->RegisterComponent();
-        };
-        Part({0,0,115},{33,46,72},Shirt);
-        Part({3,0,161},{24,22,31},0xbd8058);
-        Part({-2,0,169},{24,24,22},0x261e20);
-        Part({14,0,160},{5,6,7},0xaf7054);
-        for (int S : {-1,1})
-        {
-            Part({0,S*10.,51},{18,18,96},0x1a243b);
-            Part({5,S*10.,7},{30,16,12},0x151927);
-            Part({0,S*23.,119},{14,14,46},Shirt);
-            Part({4,S*23.,89},{11,11,31},0xbd8058);
-        }
-    };
+    auto* Mode=Rig->GetWorld()->GetAuthGameMode<APHGameMode>();
     SeatWitness(Rig);
-    Figure({983,-85,0},0x128e91,25);
-    Figure({930,45,0},0x536db1,-15);
-    Figure(Guard,0xa13532,-90);
-    Figure(RowTenAnchor,0x668495,180);
-    Figure(RowTenAnchor,0x855882,180);
+    Figures.Add(Mode->AddRole(Rig,TEXT("Leela"),{983,-85,0},25));
+    Figures.Add(Mode->AddRole(Rig,TEXT("Joseph"),{930,45,0},-15));
+    Figures.Add(Mode->AddRole(Rig,TEXT("Faiz"),Guard,-90));
+    Figures.Add(Mode->AddRole(Rig,TEXT("Arjun"),RowTenAnchor,180,true));
+    Figures.Add(Mode->AddRole(Rig,TEXT("Meera"),RowTenAnchor,180,true));
 }
 
 void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* Session)
@@ -153,8 +118,13 @@ void FPHRowEight::Tick(float Dt)
     }
     if (bGroup)
     {
-        Figures[WalkerA]->SetRelativeLocation({P.X-40,50,2*FMath::Sin(Clock*7)});
-        Figures[WalkerB]->SetRelativeLocation({P.X+20,-82,2*FMath::Cos(Clock*7)});
+        for (int I : {WalkerA,WalkerB})
+        {
+            auto* Walker=CastChecked<USkeletalMeshComponent>(Figures[I].Get());
+            const float Speed=-Pawn->GetVelocity().X;
+            Walker->SetPlayRate(Speed/(I==WalkerA ? 100.34f : 95.f));
+            Walker->SetRelativeLocation(I==WalkerA ? FVector(P.X-40,50,0) : FVector(P.X+20,-82,0));
+        }
     }
     Figures[Faiz]->SetRelativeRotation(FRotator(0,Window>0 ? 15 : -90,0));
     const bool Crossing=P.X<1520 && P.X>1180 && P.Y>98 && P.Y<350;

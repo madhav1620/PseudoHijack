@@ -11,7 +11,7 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-AActor* Aisle::Build(UWorld* World,bool Lab)
+AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
 {
     // One instanced batch per finish and collision type. Lengths are centimetres.
     auto* Rig = World->SpawnActor<AActor>();
@@ -80,6 +80,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab)
         for (int Seat=0; Seat<Count; ++Seat)
         {
             const double Y=First+Side*Seat*63;
+            Seats.Emplace(X,Y,0);
             const int ArmSide=(Count==4 && Seat>=2) ? -Side : Side;
             Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
             Box(0x365578,X+6,Y,55,67,57,15);

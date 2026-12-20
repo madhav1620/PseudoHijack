@@ -5,10 +5,45 @@
 #include "World/PHInteractable.h"
 #include "World/PHAisle.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+
+static bool CheckPassengers(UWorld* World)
+{
+    TSet<FIntPoint> Bodies,Heads;
+    TSet<FName> Parts;
+    for (TActorIterator<AActor> Actor(World); Actor; ++Actor)
+    {
+        for (auto* C : Actor->GetComponentsByTag(UInstancedStaticMeshComponent::StaticClass(),TEXT("Passenger")))
+        {
+            auto* Batch=CastChecked<UInstancedStaticMeshComponent>(C);
+            UStaticMesh* Mesh=Batch->GetStaticMesh();
+            if (!Mesh || !Batch->GetInstanceCount() || Batch->GetCollisionEnabled()!=ECollisionEnabled::NoCollision ||
+                Batch->GetNumMaterials()!=1 || !Batch->GetMaterial(0)) return false;
+            Parts.Add(Mesh->GetFName());
+            const bool Head=Mesh->GetName().StartsWith(TEXT("SM_Head"));
+            auto& Points=Head ? Heads : Bodies;
+            for (int I=0; I<Batch->GetInstanceCount(); ++I)
+            {
+                FTransform Pose;
+                if (!Batch->GetInstanceTransform(I,Pose,true)) return false;
+                const auto P=Pose.GetLocation();
+                const FIntPoint Key(FMath::RoundToInt(P.X),FMath::RoundToInt(P.Y));
+                if (Points.Contains(Key) || (Head ? P.Z<130 || P.Z>140 : P.Z!=0) ||
+                    (Key.X==1040 && (Key.Y==130 || Key.Y==193)) || (Key.X==260 && Key.Y==-166) ||
+                    FMath::Abs(P.Y-Aisle::LeftLane)<110 || FMath::Abs(P.Y-Aisle::RightLane)<110) return false;
+                Points.Add(Key);
+            }
+        }
+    }
+    return Parts.Num()==10 && Bodies.Num()>=90 && Bodies.Num()<=130 && Heads.Num()==Bodies.Num() &&
+        Bodies.Difference(Heads).IsEmpty();
+}
 
 // Runs only in an explicitly requested standalone development test session.
 void RunPHMovementTest(UWorld* World)
@@ -139,10 +174,19 @@ void RunPHMovementTest(UWorld* World)
                     FMath::Abs(Pawn->GetActorRotation().Yaw)<2);
                 ++Stage; break;
             case 24:
+                Check(TEXT("Passengers"),CheckPassengers(World));
+                Pawn->SetActorLocationAndRotation({1450,Aisle::RightLane,93},FRotator(0,180,0));
+                PC->SetControlRotation(FRotator(-15,146,0));
+                ++Stage; break;
+            case 25:
+                if (Time<1.f) break;
+                Capture(TEXT("Passengers"));
+                ++Stage; break;
+            case 26:
                 UE_LOG(LogTemp,Display,TEXT("PHMovementTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
                 FPlatformMisc::RequestExitWithStatus(false,Passed?0:1); ++Stage; break;
             }
-            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12 && Stage!=15 && Stage!=17 && Stage!=22 && Stage!=23) Time=0;
+            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12 && Stage!=15 && Stage!=17 && Stage!=22 && Stage!=23 && Stage!=25) Time=0;
         }
         if (Pad)
             PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::Gamepad_LeftY,

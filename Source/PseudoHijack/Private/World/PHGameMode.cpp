@@ -23,6 +23,7 @@ APHGameMode::APHGameMode()
 {
     PlayerControllerClass = APHPlayerController::StaticClass();
     DefaultPawnClass = APHCharacter::StaticClass();
+    LoadPassengers();
     HUDClass = APHAisleHUD::StaticClass();
 }
 
@@ -36,7 +37,9 @@ void APHGameMode::StartPlay()
         TEXT("PHInventoryTest"),TEXT("PHInterventionTest"),TEXT("PHDisguiseTest"),TEXT("PHTestReload")})
         Lab |= FParse::Param(FCommandLine::Get(),Flag);
 #endif
-    AActor* Rig = Aisle::Build(GetWorld(),Lab);
+    TArray<FVector> Seats;
+    AActor* Rig = Aisle::Build(GetWorld(),Lab,Seats);
+    FillSeats(Rig,Seats);
     Super::StartPlay();
     if (auto* PC = GetWorld()->GetFirstPlayerController())
     {
