@@ -62,8 +62,12 @@ void APHCharacter::Animate(float Dt)
         GetMesh()->SetMaterial(ShirtSlot,Outfit.bApron ? Apron.Get() : (Outfit.bTee ? Tee.Get() : Shirt.Get()));
     }
     IdleTime = FMath::Fmod(IdleTime+Dt,110.f);
-    Reach = FMath::Max(0.f,Reach-Dt);
-    const float Speed = GetVelocity().Size2D();
+    const bool Assisting = Gesture.Kind==EPHGesture::Assist;
+    const float Progress = Intervention.Progress();
+    const float Step = Assisting && Progress<.27f ? Progress/.27f : 0;
+    const float Travel = FVector::Dist2D(Gesture.Point,Intervention.BracePoint()-FVector(48,0,0));
+    const float Speed = Assisting ? Travel*6*Step*(1-Step)/(.27f*FPHIntervention::Duration) :
+        GetVelocity().Size2D();
     const float Tuck = Vaulting() ? FMath::Sin(PI*VaultTime) : 0.f;
     const auto Ease = [Dt](float Current, float Target, float Duration)
     {
@@ -82,7 +86,7 @@ void APHCharacter::Animate(float Dt)
     const float Yaw = GetActorRotation().Yaw;
     const float View = GetControlRotation().Yaw;
     const bool CanTurn = !bTaraView && !Vaulting() && !bCover && !bIsCrouched &&
-                         !Mission.Locked() && Speed<2 && Reach<=0;
+                         !Mission.Locked() && Speed<2 && !Gesture.Active();
     StillTime = CanTurn ? StillTime+Dt : 0;
     if (StillTime>.18f && TurnAngle==0)
     {
@@ -122,7 +126,9 @@ struct FPHLocomotionProxy final : FAnimInstanceProxy
     explicit FPHLocomotionProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
     struct FSample { UAnimSequence* Clip; double Time; float Weight; };
     TArray<FSample,TInlineAllocator<6>> Samples;
-    float Cover = 0, Reach = 0;
+    float Cover = 0, Weight = 0, LeanForward = 0;
+    EPHGesture Action = EPHGesture::None;
+    FVector Goal = FVector::ZeroVector;
 #if WITH_DEV_AUTOMATION_TESTS
     bool bMeasure = false;
     double Micros = 0;
@@ -142,7 +148,11 @@ struct FPHLocomotionProxy final : FAnimInstanceProxy
                 Samples.Add({Asset,double(Phase)*Asset->GetPlayLength(),Weight});
         };
         const float Tuck = P->Vaulting() ? FMath::Sin(PI*P->VaultTime) : 0.f;
-        const float Low = FMath::Max(P->Lean,Tuck);
+        Action = P->Gesture.Kind;
+        const float T = P->Intervention.Progress();
+        const float Brace = Action==EPHGesture::Assist ?
+            FMath::SmoothStep(.34f,.8f,T)*(1-FMath::SmoothStep(.83f,1.f,T)) : 0.f;
+        const float Low = FMath::Max3(P->Lean,Tuck,Brace*.58f);
         const float Move = P->MoveAlpha;
         const float HighIdle = (1-Low)*(1-Move);
         Add(P->bLeftPivot ? Left : Right,HighIdle*P->PivotWeight,P->TurnTime);
@@ -152,10 +162,71 @@ struct FPHLocomotionProxy final : FAnimInstanceProxy
         Add(LowIdle,Low*(1-Move),FMath::Frac(P->IdleTime*30/88));
         Add(LowWalk,Low*Move,P->Stride);
         Cover = P->CoverAlpha;
-        Reach = FMath::Sin(PI*P->Reach/.6f);
+        const auto& G = P->Gesture;
+        const auto& World = P->GetMesh()->GetComponentTransform();
+        Weight = FMath::SmoothStep(0.f,G.Contact,G.Age)*(1-FMath::SmoothStep(G.Contact+.06f,G.Contact+.32f,G.Age));
+        LeanForward = 0;
+        if (Action==EPHGesture::Assist)
+        {
+            Weight = FMath::SmoothStep(.11f,.37f,T)*(1-FMath::SmoothStep(.84f,1.f,T));
+            Goal = World.InverseTransformPosition(P->Intervention.BracePoint());
+            LeanForward = 13*Weight;
+        }
+        else if (Action==EPHGesture::Reach)
+        {
+            Goal = World.InverseTransformPosition(G.Point);
+            LeanForward = FMath::Clamp(float((145-Goal.Z)*.32),4.f,22.f)*Weight;
+        }
+        else if (Action==EPHGesture::Change)
+        {
+            // Draw both wrists up the shirt front, exchange fabric, then lower them.
+            Goal = FVector(24,10,8+16*Weight);
+        }
+        else if (Action==EPHGesture::Signal)
+            Goal = FVector(31,29,42);
 #if WITH_DEV_AUTOMATION_TESTS
         bMeasure = FParse::Param(FCommandLine::Get(),TEXT("PHMovementTest"));
 #endif
+    }
+
+    static FTransform Component(const FCompactPose& Pose, FCompactPoseBoneIndex I)
+    {
+        FTransform Result=Pose[I];
+        const auto& Bones=Pose.GetBoneContainer();
+        for (auto J=Bones.GetParentBoneIndex(I); J.IsValid(); J=Bones.GetParentBoneIndex(J))
+            Result=Result*Pose[J];
+        return Result;
+    }
+
+    // Analytic elbow solve in mesh space. Preserve the authored lengths and wrist roll.
+    void ReachHand(FCompactPose& Pose, FVector Target, int32 Side) const
+    {
+        const auto& Bones=Pose.GetBoneContainer();
+        const FName Name=Side>0 ? TEXT("hand_r") : TEXT("hand_l");
+        const auto Hand=Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Bones.GetPoseBoneIndexForBoneName(Name)));
+        if (!Hand.IsValid()) return;
+        const auto Lower=Bones.GetParentBoneIndex(Hand);
+        if (!Lower.IsValid()) return;
+        const auto Upper=Bones.GetParentBoneIndex(Lower);
+        if (!Upper.IsValid()) return;
+        const FTransform Shoulder=Component(Pose,Upper);
+        const FTransform Elbow=Pose[Lower]*Shoulder;
+        const FTransform Wrist=Pose[Hand]*Elbow;
+        const FVector Origin=Shoulder.GetTranslation();
+        const FVector A=Elbow.GetTranslation()-Origin, B=Wrist.GetTranslation()-Elbow.GetTranslation();
+        const FVector Axis=(Target-Origin).GetSafeNormal();
+        if (Axis.IsNearlyZero() || A.Size()<1 || B.Size()<1) return;
+        const double D=FMath::Clamp((Target-Origin).Size(),FMath::Abs(A.Size()-B.Size())+.5,A.Size()+B.Size()-.5);
+        const double Along=(FMath::Square(D)+A.SizeSquared()-B.SizeSquared())/(2*D);
+        const FVector Pole(-.25,Side*.8,-1);
+        const FVector Bend=FVector::VectorPlaneProject(Pole,Axis).GetSafeNormal();
+        if (Bend.IsNearlyZero()) return;
+        const FVector NewA=Axis*Along+Bend*FMath::Sqrt(FMath::Max(0.,A.SizeSquared()-Along*Along));
+        const FQuat Arm=FQuat::FindBetweenNormals(A.GetSafeNormal(),NewA.GetSafeNormal())*Shoulder.GetRotation();
+        const FQuat Fore=FQuat::FindBetweenNormals(B.GetSafeNormal(),(Axis*D-NewA).GetSafeNormal())*Elbow.GetRotation();
+        const FQuat Parent=Shoulder.GetRotation()*Pose[Upper].GetRotation().Inverse();
+        Pose[Upper].SetRotation(FQuat::Slerp(Pose[Upper].GetRotation(),Parent.Inverse()*Arm,Weight).GetNormalized());
+        Pose[Lower].SetRotation(FQuat::Slerp(Pose[Lower].GetRotation(),Arm.Inverse()*Fore,Weight).GetNormalized());
     }
 
     virtual bool Evaluate(FPoseContext& Output) override
@@ -192,8 +263,22 @@ struct FPHLocomotionProxy final : FAnimInstanceProxy
             Local.SetRotation((FQuat(Parent.UnrotateVector(FVector::RightVector),
                 FMath::DegreesToRadians(Degrees))*Local.GetRotation()).GetNormalized());
         };
-        Pitch(TEXT("spine_02"),10*Cover);
-        Pitch(TEXT("upperarm_r"),-57*Reach);
+        Pitch(TEXT("spine_02"),10*Cover+LeanForward);
+        if (Action!=EPHGesture::None && Weight>.001f)
+        {
+            FVector Target = Goal;
+            if (Action==EPHGesture::Change || Action==EPHGesture::Signal)
+            {
+                const auto& Bones = Output.Pose.GetBoneContainer();
+                const auto Chest = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(
+                    Bones.GetPoseBoneIndexForBoneName(TEXT("spine_03"))));
+                if (Chest.IsValid()) Target += Component(Output.Pose,Chest).GetTranslation();
+            }
+            if (Action==EPHGesture::Assist) Target += FVector(-6,6,0);
+            ReachHand(Output.Pose,Target,1);
+            if (Action==EPHGesture::Change || Action==EPHGesture::Assist)
+                ReachHand(Output.Pose,Target-FVector(0,Action==EPHGesture::Change ? 20 : 12,0),-1);
+        }
 #if WITH_DEV_AUTOMATION_TESTS
         if (bMeasure)
         {

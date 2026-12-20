@@ -117,9 +117,18 @@ void RunPHInteractionTest(UWorld* World)
         case 18:
             Check(TEXT("Reset"),!Pawn->PanelOn() && Pawn->InspectionCount()==3);
             Key(false);
-            if (Focus) Focus->bAvailable=false;
+            // Interrupt a second press during the wind-up, before the contact marker.
+            if (Focus)
+            {
+                FTimerHandle Disable;
+                World->GetTimerManager().SetTimer(Disable,FTimerDelegate::CreateWeakLambda(Focus,
+                    [Focus](){ Focus->bAvailable=false; }),.1f,false);
+            }
+            Key(true,EKeys::Gamepad_FaceButton_Left);
             break;
         case 19:
+            Key(false,EKeys::Gamepad_FaceButton_Left);
+            Check(TEXT("InterruptedBeforeContact"),!Pawn->PanelOn());
             Check(TEXT("Disabled"),!Focus);
             Key(true);
             break;

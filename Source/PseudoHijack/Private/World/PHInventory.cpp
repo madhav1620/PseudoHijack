@@ -207,7 +207,7 @@ void UPHInventory::Restore()
     P->SetActorLocationAndRotation(FVector(Start->X,0,92),FRotator::ZeroRotator);
     P->GetController()->SetControlRotation(FRotator(-13,0,0));
     P->Observation=FText::GetEmpty();
-    P->Reach=0;
+    P->Gesture={};
     P->Drill().Reset();
     if (P->Outfit.bApron)
     {

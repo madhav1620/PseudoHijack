@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "World/PHCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "World/PHInteractable.h"
 #include "World/PHInventory.h"
 #include "Session/PHNarrativeSubsystem.h"
@@ -76,6 +77,8 @@ void RunPHDisguiseTest(UWorld* World)
         case 2: Check(TEXT("Hidden"),Pawn->bIsCrouched); Use(TEXT("PersonalBag")); break;
         case 3:
             Check(TEXT("LostCue"),Look.bTee && !Look.Recognises(EPHWitness::Traveller));
+            Check(TEXT("FabricContact"),(Pawn->GetMesh()->GetSocketLocation(TEXT("hand_l"))-
+                Pawn->GetMesh()->GetSocketLocation(TEXT("hand_r"))).Size()<36);
             Check(TEXT("Face"),Look.Recognises(EPHWitness::Tara) && Look.Recognises(EPHWitness::Leela));
             Key(EKeys::C,true);
             break;

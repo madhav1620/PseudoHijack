@@ -8,7 +8,7 @@
 namespace
 {
     constexpr double RescueLineX = 2620, LeadY = 355, ThreatY = 553;
-    constexpr float Duration = 2.4f;
+
     constexpr uint32 RescueInk=0x172236, Skin=0xaf7655, Hair=0x271e20;
 }
 
@@ -56,7 +56,13 @@ void FPHIntervention::Build(AActor* Rig)
     Reset();
 }
 
-void FPHIntervention::Pose(double Progress)
+FVector FPHIntervention::BracePoint() const
+{
+    const double Down=FMath::SmoothStep(.32,.82,double(Progress()));
+    return {RescueLineX-26,ThreatY,128-39*Down};
+}
+
+void FPHIntervention::Pose(double Alpha)
 {
     // Each figure uses the same torso, head, hair, hips and two sets of paired limbs.
     int32 Index=0;
@@ -69,9 +75,9 @@ void FPHIntervention::Pose(double Progress)
     {
         Place((A+B)*.5,{Width,Width,(A-B).Size()+Width*.7},FRotationMatrix::MakeFromZ(B-A).Rotator());
     };
-    const double Release=FMath::SmoothStep(0.,.35,Progress);
-    const double Kneel=FMath::SmoothStep(.18,.85,Progress);
-    const double Walk=FMath::SmoothStep(.25,1.,Progress);
+    const double Release=FMath::SmoothStep(.12,.38,Alpha);
+    const double Kneel=FMath::SmoothStep(.32,.82,Alpha);
+    const double Walk=FMath::SmoothStep(.33,1.,Alpha);
     for (int Figure=0; Figure<3; ++Figure)
     {
         const bool Person=Figure==1, Faiz=Figure==2;
@@ -181,7 +187,7 @@ void FPHIntervention::Update(float Seconds,FVector Player)
     if (Phase==EPHDrill::Ready && (Player.X<2180 || Player.Y<160)) Reset();
     if (Phase!=EPHDrill::Restraining) return;
     Elapsed+=Seconds;
-    if (Elapsed<Duration) Pose(Elapsed/Duration);
+    if (Progress()<1) Pose(Progress());
     else
     {
         Phase=EPHDrill::Handoff;

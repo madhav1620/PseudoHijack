@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "World/PHCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "World/PHInteractable.h"
 #include "World/PHInventory.h"
 #include "Session/PHNarrativeSubsystem.h"
@@ -91,6 +92,16 @@ void RunPHInterventionTest(UWorld* World)
             Check(TEXT("NoDoublePress"),Drill.Stage()==EPHDrill::Restraining && !Focus);
             Shot(TEXT("Release"));
             break;
+        case 18:
+        {
+            const FVector Point=Drill.BracePoint();
+            const FVector R=Pawn->GetMesh()->GetSocketLocation(TEXT("hand_r"));
+            const FVector L=Pawn->GetMesh()->GetSocketLocation(TEXT("hand_l"));
+            UE_LOG(LogTemp,Display,TEXT("PHRescue brace cm R=%.1f L=%.1f"),(R-Point).Size(),(L-Point).Size());
+            Check(TEXT("Brace"),Drill.Stage()==EPHDrill::Restraining && (R-Point).Size()<18 && (L-Point).Size()<18);
+            Shot(TEXT("Brace"));
+            break;
+        }
         case 22:
             Check(TEXT("AliveRestrained"),Drill.Stage()==EPHDrill::Handoff && Drill.Restrained() && !Focus);
             Lead();

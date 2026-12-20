@@ -12,6 +12,17 @@ class UInputMappingContext;
 class UStaticMeshComponent;
 class UPHInteractable;
 
+enum class EPHGesture : uint8 { None, Reach, Change, Signal, Assist };
+
+struct FPHGesture
+{
+    EPHGesture Kind = EPHGesture::None;
+    TWeakObjectPtr<UPHInteractable> Pending;
+    FVector Point = FVector::ZeroVector;
+    float Age = 0, Contact = .18f;
+    bool Active() const { return Kind!=EPHGesture::None; }
+};
+
 UCLASS()
 class APHCharacter : public ACharacter
 {
@@ -64,6 +75,9 @@ private:
     void Cover();
     void Vault();
     void Interact();
+    void UpdateGesture(float Dt);
+    void CommitInteraction(UPHInteractable* Target);
+    FPHGesture Gesture;
     void Animate(float Dt);
     void CreateBody();
     UPROPERTY() TObjectPtr<UInputMappingContext> Controls;
@@ -86,6 +100,6 @@ private:
     FText Observation;
     float ObservationTime = 0;
     bool bRun = false, bCover = false;
-    float VaultTime = -1, Stride = 0, Lean = 0, Reach = 0;
+    float VaultTime = -1, Stride = 0, Lean = 0;
     FVector LaunchPoint, Landing;
 };

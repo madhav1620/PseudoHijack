@@ -165,6 +165,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
     auto* PC = Cast<APlayerController>(Controller);
     if (!PC || !PC->IsLocalController() || Vaulting()) return false;
     if (bEnabled == bTaraView) return true;
+    if (Gesture.Kind==EPHGesture::Assist) return false;
     if (bEnabled)
     {
         if (!IsValid(TaraCamera))
@@ -189,7 +190,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
 
 void APHCharacter::Move(const FInputActionValue& Value)
 {
-    if (Vaulting() || bTaraView || Mission.Locked()) return;
+    if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
     const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
     const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
@@ -221,7 +222,7 @@ void APHCharacter::Run(const FInputActionValue& Value)
 
 void APHCharacter::Duck()
 {
-    if (Vaulting() || bTaraView || Mission.Locked()) return;
+    if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     bCover = false;
     if (bIsCrouched) UnCrouch(); else Crouch();
 }
@@ -235,7 +236,7 @@ bool APHCharacter::NearCart() const
 
 UPHInteractable* APHCharacter::InteractionTarget() const
 {
-    if (Vaulting() || bTaraView || bCover) return nullptr;
+    if (Vaulting() || bTaraView || bCover || Gesture.Kind==EPHGesture::Assist) return nullptr;
     return UPHInteractable::FindBest(*this);
 }
 
@@ -246,7 +247,7 @@ bool APHCharacter::PanelOn() const
 
 void APHCharacter::Cover()
 {
-    if (Vaulting() || bTaraView || Mission.Locked()) return;
+    if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     if (bCover) { bCover = false; UnCrouch(); return; }
     if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     auto P = GetActorLocation();
@@ -261,7 +262,7 @@ void APHCharacter::Cover()
 void APHCharacter::Vault()
 {
     if (Mission.Active()) { Mission.ToggleTime(); return; }
-    if (bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
+    if (Gesture.Kind==EPHGesture::Assist || bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     // Flying automatically ends crouch. Resolve the full capsule before sampling the arc.
     UnCrouch();
     GetCharacterMovement()->UnCrouch(false);
@@ -282,31 +283,99 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
-    if (Mission.Active()) { Mission.Use(); return; }
-    // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
-    if (auto* Target = InteractionTarget())
+    if (Mission.Active())
     {
-        if (Target->Kind == EPHInteraction::Intervention)
+        const auto Before = Mission.Beat;
+        const bool Group = Mission.bGroup;
+        const float Window = Mission.Window;
+        Mission.Use();
+        if (Before==EPHBeat::Approach && (Before!=Mission.Beat || Group!=Mission.bGroup || Window!=Mission.Window))
         {
-            FString Notice;
-            const bool Accepted=Intervention.Use(Target,Notice);
-            if (!Notice.IsEmpty()) Inventory->Notify(MoveTemp(Notice));
-            if (!Accepted) return;
+            Gesture={};
+            Gesture.Kind=EPHGesture::Signal;
         }
-        else if (Target->Kind == EPHInteraction::Disguise)
-        {
-            if (!UseStation(Target)) return;
-        }
-        else if (!Inventory->Apply(Target)) return;
-        const FVector Facing = (Target->GetComponentLocation()-GetActorLocation()).GetSafeNormal2D();
-        if (!Facing.IsNearlyZero()) SetActorRotation(Facing.Rotation());
-        if (Target->Kind==EPHInteraction::Inspect) Inspections.Add(Target->Id);
-        if (Target->Id==TEXT("CrewPanel")) Panel=Target;
-        Observation=Target->Observation;
-        ObservationTime=3.5f;
-        Reach = 0.6f;
-        Target->Execute(this);
+        return;
     }
+    if (Gesture.Kind==EPHGesture::Assist || Gesture.Pending.IsValid()) return;
+    auto* Target=InteractionTarget();
+    if (!Target) return;
+    if (Target->Id==TEXT("Drill.Faiz"))
+    {
+        // The restraint owns its full timeline. Unsupported attempts only issue the warning.
+        CommitInteraction(Target);
+        return;
+    }
+    Gesture={};
+    Gesture.Pending=Target;
+    Gesture.Point=Target->GetComponentLocation();
+    Gesture.Kind=EPHGesture::Reach;
+    if (Target->Id==TEXT("PersonalBag") || Target->Id==TEXT("Leela"))
+    {
+        Gesture.Kind=EPHGesture::Change;
+        Gesture.Contact=.27f;
+    }
+    else if (Target->Kind==EPHInteraction::Intervention || Target->Kind==EPHInteraction::Disguise)
+        Gesture.Kind=EPHGesture::Signal;
+    const FVector Facing=(Gesture.Point-GetActorLocation()).GetSafeNormal2D();
+    if (!Facing.IsNearlyZero()) SetActorRotation(Facing.Rotation());
+}
+
+void APHCharacter::CommitInteraction(UPHInteractable* Target)
+{
+    if (Target->Kind==EPHInteraction::Intervention)
+    {
+        FString Notice;
+        const bool Accepted=Intervention.Use(Target,Notice);
+        if (!Notice.IsEmpty()) Inventory->Notify(MoveTemp(Notice));
+        if (!Accepted) { Gesture={}; return; }
+        if (Intervention.Stage()==EPHDrill::Restraining)
+        {
+            Gesture={};
+            Gesture.Kind=EPHGesture::Assist;
+            Gesture.Point=GetActorLocation();
+            ConsumeMovementInputVector();
+            GetCharacterMovement()->StopMovementImmediately();
+            SetActorRotation(FRotator::ZeroRotator);
+        }
+    }
+    else if (Target->Kind==EPHInteraction::Disguise ? !UseStation(Target) : !Inventory->Apply(Target))
+    {
+        Gesture={};
+        return;
+    }
+    if (Target->Kind==EPHInteraction::Inspect) Inspections.Add(Target->Id);
+    if (Target->Id==TEXT("CrewPanel")) Panel=Target;
+    Observation=Target->Observation;
+    ObservationTime=3.5f;
+    Target->Execute(this);
+}
+
+void APHCharacter::UpdateGesture(float Dt)
+{
+    if (!Gesture.Active()) return;
+    if (Gesture.Kind==EPHGesture::Assist)
+    {
+        if (Intervention.Stage()!=EPHDrill::Restraining) { Gesture={}; return; }
+        // Align on the accessible side of the platform. Never cross a blocker.
+        FVector End=Intervention.BracePoint()-FVector(48,0,0);
+        End.Z=GetActorLocation().Z;
+        const FVector Start(Gesture.Point.X,Gesture.Point.Y,End.Z);
+        const float T=FMath::SmoothStep(0.f,.27f,Intervention.Progress());
+        SetActorLocation(FMath::Lerp(Start,End,T),true);
+        return;
+    }
+    if (Vaulting() || bTaraView || bCover) { Gesture={}; return; }
+    const float Previous=Gesture.Age;
+    Gesture.Age+=Dt;
+    if (Previous<Gesture.Contact && Gesture.Age>=Gesture.Contact && !Mission.Active())
+    {
+        // Consume the marker before callbacks. A stale prompt must never redirect the action.
+        auto* Target=Gesture.Pending.Get();
+        Gesture.Pending.Reset();
+        if (!Target || Target!=InteractionTarget()) { Gesture={}; return; }
+        CommitInteraction(Target);
+    }
+    if (Gesture.Age>=Gesture.Contact+.32f) Gesture={};
 }
 
 void APHCharacter::Tick(float Dt)
@@ -314,6 +383,7 @@ void APHCharacter::Tick(float Dt)
     Super::Tick(Dt);
     if (Mission.Active()) Mission.Tick(Dt);
     Intervention.Update(Dt,GetActorLocation());
+    UpdateGesture(Dt);
     if (Outfit.UpdateRoute(GetActorLocation()))
     {
         RefreshOutfit();
