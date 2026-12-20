@@ -12,6 +12,7 @@ void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
 void RunPHCameraTest(UWorld* World);
 void RunPHInteractionTest(UWorld* World);
+void RunPHInterventionTest(UWorld* World);
 void RunPHDisguiseTest(UWorld* World);
 void RunPHInventoryTest(UWorld* World);
 #endif
@@ -33,12 +34,17 @@ void APHGameMode::StartPlay()
         if (auto* Pawn = Cast<APHCharacter>(PC->GetPawn()))
         {
             Pawn->SetActorLocationAndRotation(FVector(0,0,92),FRotator::ZeroRotator);
+            Pawn->Drill().Build(Rig);
             Pawn->GetInventory()->BindAisle(Rig);
         }
         PC->SetControlRotation(FRotator(-13,0,0));
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHDisguiseTest")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
+    {
+        RunPHInterventionTest(GetWorld());
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHDisguiseTest")))
     {
         RunPHDisguiseTest(GetWorld());
     }

@@ -250,7 +250,14 @@ void APHCharacter::Interact()
     // Resolve again on press. A prompt from the previous frame cannot authorize a stale hit.
     if (auto* Target = InteractionTarget())
     {
-        if (Target->Kind == EPHInteraction::Disguise)
+        if (Target->Kind == EPHInteraction::Intervention)
+        {
+            FString Notice;
+            const bool Accepted=Intervention.Use(Target,Notice);
+            if (!Notice.IsEmpty()) Inventory->Notify(MoveTemp(Notice));
+            if (!Accepted) return;
+        }
+        else if (Target->Kind == EPHInteraction::Disguise)
         {
             if (!UseStation(Target)) return;
         }
@@ -269,6 +276,7 @@ void APHCharacter::Interact()
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
+    Intervention.Update(Dt,GetActorLocation());
     if (Outfit.UpdateRoute(GetActorLocation()))
     {
         RefreshOutfit();

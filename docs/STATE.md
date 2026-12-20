@@ -1,18 +1,16 @@
 # Pseudo Hijack | 20 December 2026
 New collaborator or AI session? Read the [workflow and phase handoff](../phases.md) alongside this live status.
 
-Phase 3.4 approved. [Phase 3.5 disguises](features/disguises.md) implemented and awaiting creator review.
+Phase 3.5 and the [larger cabin](features/movement.md) approved. [Phase 3.6 rescue drill](features/melee.md) implemented and awaiting creator review.
 
-The [Win64 pipeline](PIPELINE.md) passed editor compilation, data validation, FirstQuestion, packaging, reload, keyboard and controller movement, camera, interactions, inventory and all 33 disguise checks. Local logs in Saved/Logs/Pipeline-20261220-124020. See [recognition and retry](adr/012-disguise.md). The project including generated output measures about 9.44 GB.
+The [Win64 pipeline](PIPELINE.md) passed editor compilation, data validation, FirstQuestion, packaging, reload, both movement routes, camera, interactions, inventory, disguises and all 23 rescue checks. Local evidence in Saved/Logs/Pipeline-20261220-130003 and Saved/Development/Windows/PseudoHijack/Saved/*36.png. Project size about 9.46 GB. Validation reported one warning about missing optional MetaHuman content.
 
-The creator requested a larger cabin during 3.5 review. The [twin-aisle layout](features/movement.md) has a taller ceiling, a second walkable aisle and public crossovers. Both movement sessions passed FrontCross, BypassCart, RearCross and CenterSeatsBlock using capsule sweeps. RightExit checks escort expiry. Local screenshots are TwinAisle.png and RightAisle.png in Saved/Development/Windows/PseudoHijack/Saved.
-
-The prototype uses scripted witnesses, fixed stations and a marked crossing. Crouching at the bag represents concealment. No moving passenger group or full mission yet. Tests used simulated input and swept movement at 30 Hz and 1280 x 720 offscreen. Physical controller feel and 1080p performance remain untested. The temporary rig uses sampled walking motion and procedural poses. Optional MetaHuman content remains absent.
+The rehearsal uses three articulated placeholders at the end of the right aisle. Leela's signal stands in for clearing the crowd. Arjun uses the existing reach gesture. The [drill](adr/013-intervention.md) resets on successful retry and cannot commit B or F. Full mission, physical contact animation and voice recording remain ahead. Simulated input and fixed test positions at 30 Hz and 1280 x 720 offscreen do not establish controller feel or 1080p performance.
 
 ## Constraints
 Hinglish with English subtitles. Windows PC, 15 hours weekly and zero budget. Keep the revised [schedule](INTAKE.md). Respect the 25 GB project allowance until clarified. Check editor and cache space before installing.
 
 ## Next three tasks
-1. Review the bag, water crossing, Joseph and checkpoint route in the packaged game.
-2. Record the creator's Gate 3.5 decision and resolve any feedback.
-3. Only after approval, start Phase 3.6 with isolated non-lethal intervention and safe handoff.
+1. Review the rescue drill in the packaged game, including early input and replay.
+2. Record the creator's Gate 3.6 decision and resolve feedback.
+3. After approval, begin the Phase 3.7 row-eight mission greybox, reusing the two aisles.

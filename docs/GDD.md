@@ -11,6 +11,7 @@ The [Phase 3.1 test aisle](features/movement.md) exercises locomotion, cover, va
 The [Phase 3.3 interaction test](features/interaction.md) adds reachable inspections of the coat, seat card and bag.
 The [Phase 3.4 marshal kit](features/inventory.md) adds four pickups, an evidence locker and an in-memory retry.
 The [Phase 3.5 disguise test](features/disguises.md) adds clothing, simulated witnesses and a temporary water escort.
+The [Phase 3.6 drill](features/melee.md) isolates the supported R4 intervention and handoff in the right aisle.
 
 ## Core loops · Approved at Gate 1.5
 
@@ -46,7 +47,7 @@ Only the [story record](adr/001-story-record.md) commits a decision. Dialogue an
 | [Crowds](features/crowds.md) | designed |
 | [Instinct](features/instinct.md) | designed |
 | [Firearms](features/firearms.md) | designed |
-| [Melee](features/melee.md) | designed |
+| [Melee](features/melee.md) | implemented |
 | [Timed dialogue](features/timed-dialogue.md) | designed |
 | [Investigation](features/investigation.md) | designed |
 | [Non-lethal solutions](features/non-lethal-solutions.md) | designed |

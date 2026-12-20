@@ -319,6 +319,11 @@ void APHAisleHUD::DrawHUD()
     const TCHAR* LaneName = P.Y < 100 ? TEXT("LEFT AISLE") : P.Y > 350 ? TEXT("RIGHT AISLE") : TEXT("CROSSING");
     DrawRect(Ink,1166*Scale,94*Scale,234*Scale,42*Scale);
     Label(PublicCross ? TEXT("CROSSOVER OPEN") : LaneName,1190,104,1.03f,PublicCross ? Mint : Gold);
+    const auto& Drill=Player->Drill();
+    const bool Nearby=P.X>1950 && P.Y>130;
+    DrawRect(Ink,40*Scale,311*Scale,374*Scale,(Nearby ? 74 : 43)*Scale);
+    Label(Nearby ? TEXT("R4    /    RESCUE DRILL") : TEXT("Rescue drill    /    End of right aisle"),61,320,1.f,Gold);
+    if (Nearby) Label(Drill.Objective(),61,350,1.08f,Drill.Restrained() ? Mint : White);
     auto* Target = Player->InteractionTarget();
     FString Note=Inventory->Message();
     if (Note.IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))

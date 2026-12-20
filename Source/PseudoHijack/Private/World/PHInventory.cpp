@@ -205,6 +205,7 @@ void UPHInventory::Restore()
     P->GetController()->SetControlRotation(FRotator(-13,0,0));
     P->Observation=FText::GetEmpty();
     P->Reach=0;
+    P->Drill().Reset();
     if (P->Outfit.bApron)
     {
         P->Outfit.VisitLeela();

@@ -4,16 +4,16 @@
 
 | Handoff snapshot | 20 December 2026 |
 | --- | --- |
-| Last verified gameplay commit | [db6ec48](https://github.com/madhav1620/PseudoHijack/commit/db6ec482a11b18a8575c4df336521a053c7a2aaf) on private `main` |
-| Approved | Intake, design, technical foundation and gameplay through **3.4** |
-| Current gate | **3.5** · [Clothing, recognition and a temporary volunteer escort](docs/features/disguises.md) |
-| Next after explicit approval | **3.6** · Non-lethal intervention and safe handoff |
+| Approved local baseline | `3dbfdf5` on `codex/twin-aisle-cabin` including 3.5. Check remote history before assuming publication. |
+| Approved | Intake, design, technical foundation and gameplay through **3.5** |
+| Current gate | **3.6** · [Supported rescue drill](docs/features/melee.md) |
+| Next after explicit approval | **3.7** · Row-eight mission greybox |
 | Project | [PseudoHijack.uproject](PseudoHijack.uproject) · Windows x64 · Unreal Engine 5.8.4 · C++ |
 | Current playable scope | A [twin-aisle test cabin](docs/features/movement.md), placeholder character and isolated mechanics. The complete mission and branching campaign are still ahead. |
 
 **A push, a green test or a request to update documentation does not approve a gate.** If the snapshot is old, check the latest state and commits before selecting work.
 
-[Start a session](#start-a-session) · [Build and play](#build-and-play) · [Code map](#code-map) · [Next gate](#phase-35-work-order) · [Roadmap](#production-roadmap) · [Verification](#verification-and-troubleshooting) · [Close a session](#close-a-session)
+[Start a session](#start-a-session) · [Build and play](#build-and-play) · [Code map](#code-map) · [Current gate](docs/features/melee.md) · [Roadmap](#production-roadmap) · [Verification](#verification-and-troubleshooting) · [Close a session](#close-a-session)
 
 ## Start a session
 
@@ -156,7 +156,7 @@ When replacing Entry, update the startup map, cook list, spawn and reload assump
 | Story isolation | Taking an apron cannot commit medical assistance or overwrite a prior decision. |
 | Retry and regression | No stale escort, duplicate item, lost fact or bypass of the existing interaction checks. |
 
-End at the 3.5 review. Do not start 3.6 on the strength of a passing build.
+Phase 3.5 and the larger cabin are approved. Review [the 3.6 rehearsal](docs/features/melee.md) before starting 3.7.
 
 ## Production roadmap
 
@@ -213,8 +213,8 @@ Skills · `prototype-fast`, `unreal-enhanced-input`, `input-systems`, `camera-sy
 | 3.2 | Approved · `fa5d934` | [Camera](docs/features/camera.md), seat collision, shoulder swap and reversible cut |
 | 3.3 | Approved · `be00909` | [Interaction](docs/features/interaction.md), reachable prompts, observation counter and occlusion |
 | 3.4 | Approved · `db6ec48` | [Inventory](docs/features/inventory.md), four pickups, use order, duplicate prevention and retry |
-| 3.5 | Current gate | [Disguise work order](#phase-35-work-order) |
-| 3.6 | Planned | Isolated non-lethal intervention and safe handoff. Keep free gunplay, lethal accidents and a kill/drag/hide sandbox deferred. No extra reflex check changes F. |
+| 3.5 | Approved | [Disguise work order](#phase-35-work-order) |
+| 3.6 | Current gate | [Isolated non-lethal intervention and safe handoff](docs/features/melee.md). Keep free gunplay, lethal accidents and a kill/drag/hide sandbox deferred. No extra reflex check changes F. |
 | 3.7 | Planned | Two aisles, three crossings, rows 2/4/6/8/10/14. Add temporary sight checks, captioned bell, question A and two visible witness reactions. |
 | 3.8 | Planned | Playtest, tune, retest failures, record effort and decide what to keep. |
 
@@ -328,6 +328,7 @@ Use the [pipeline](docs/PIPELINE.md) for runtime changes. Inspect the latest run
 | Interactions | `Interaction.log` contains `PHInteractionTest: PASS`. The baseline has 17 checks. |
 | Inventory | `Inventory.log` contains `PHInventoryTest: PASS`. The baseline has 28 checks. |
 | Disguises | `Disguise.log` contains `PHDisguiseTest: PASS`. See [the packaged route](Source/PseudoHijack/Private/Tests/PHDisguiseTest.cpp) and [recognition rules](Source/PseudoHijack/Private/World/PHDisguise.h). |
+| Intervention | `Intervention.log` contains `PHInterventionTest: PASS`. See the [drill implementation](Source/PseudoHijack/Private/World/PHIntervention.cpp) and [retry behaviour](docs/adr/013-intervention.md). |
 
 ```powershell
 $latest = Get-ChildItem .\Saved\Logs -Directory -Filter 'Pipeline-*' |

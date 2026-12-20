@@ -7,7 +7,7 @@
 UENUM(BlueprintType)
 enum class EPHInteraction : uint8
 {
-    Inspect, Switch, Door, Pickup, Disguise, Distraction, Accident
+    Inspect, Switch, Door, Pickup, Disguise, Distraction, Accident, Intervention
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPHInteractionEvent, APawn*, User, bool, bNowActive);
