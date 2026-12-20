@@ -67,7 +67,16 @@ private:
     void Animate(float Dt);
     void CreateBody();
     UPROPERTY() TObjectPtr<UInputMappingContext> Controls;
-    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+    friend struct FPHLocomotionProxy;
+    UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Clips;
+    UPROPERTY() TObjectPtr<class UMaterialInterface> Shirt;
+    UPROPERTY() TObjectPtr<class UMaterialInterface> Tee;
+    UPROPERTY() TObjectPtr<class UMaterialInterface> Apron;
+    int32 ShirtSlot = INDEX_NONE;
+    float MoveAlpha = 0, RunAlpha = 0, CoverAlpha = 0, IdleTime = 0;
+    float TurnTime = 0, TurnAngle = 0, TurnStart = 0, BodyOffset = 0;
+    float StillTime = 0, LastYaw = 0, PivotWeight = 0;
+    bool bLeftPivot = false;
     UPROPERTY() TObjectPtr<class UPHCameraArm> Boom;
     UPROPERTY() TObjectPtr<class ACameraActor> TaraCamera;
     bool bTaraView = false;

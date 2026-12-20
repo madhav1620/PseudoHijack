@@ -11,6 +11,7 @@
 #include "World/PHCameraArm.h"
 #include "Camera/CameraActor.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
@@ -140,7 +141,7 @@ void APHCharacter::UpdateBodyVisibility(const FVector& Eye)
     const bool Hide = FVector::Dist2D(Eye,GetActorLocation()) < (bBodyHidden ? 72. : 58.);
     if (Hide == bBodyHidden) return;
     bBodyHidden = Hide;
-    for (const auto& Part : Parts) Part->SetVisibility(!Hide);
+    GetMesh()->SetVisibility(!Hide);
 }
 
 void APHCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)

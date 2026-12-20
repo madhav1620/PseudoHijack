@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "World/PHCharacter.h"
+#include "World/PHLocomotion.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "World/PHInteractable.h"
 #include "World/PHAisle.h"
 #include "Engine/World.h"
@@ -44,6 +46,11 @@ void RunPHMovementTest(UWorld* World)
         {
             if (!Pad) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name+TEXT(".png"),true,false);
         };
+        const auto* Body = Pawn->GetMesh();
+        auto Height = [Body](FName Joint)
+        {
+            return Body->GetSocketTransform(Joint,RTS_Component).GetLocation().Z;
+        };
         const double Speed = Pawn->GetVelocity().Size2D();
         if (Time>=0.26f)
         {
@@ -51,18 +58,22 @@ void RunPHMovementTest(UWorld* World)
             {
             case 0:
                 if (Time<1.5f) break;
+                Check(TEXT("IdlePose"),Cast<UPHLocomotion>(Body->GetAnimInstance()) &&
+                    Height(TEXT("Head"))>150 && Height(TEXT("hand_r"))<120 &&
+                    FMath::Abs(Body->GetRelativeLocation().Z+90)<1);
                 Capture(TEXT("Start31")); ++Stage; break;
             case 1: Walk(true); ++Stage; break;
-            case 2: Check(TEXT("Walk"),Speed>95 && Speed<180); Key(Duck,true); ++Stage; break;
-            case 3: Check(TEXT("Crouch"),Pawn->IsCrouched() && Speed>20 && Speed<100); Key(Duck,false); ++Stage; break;
+            case 2: Capture(TEXT("Walk44")); Check(TEXT("Walk"),Speed>95 && Speed<180); Key(Duck,true); ++Stage; break;
+            case 3: Check(TEXT("LowPose"),Height(TEXT("Head"))<110 && FMath::Abs(Body->GetRelativeLocation().Z+60)<1);
+                Check(TEXT("Crouch"),Pawn->IsCrouched() && Speed>20 && Speed<100); Key(Duck,false); ++Stage; break;
             case 4: Key(Duck,true); ++Stage; break;
             case 5: Key(Duck,false); Key(Sprint,true); ++Stage; break;
-            case 6: Check(TEXT("Run"),Speed>260); ++Stage; break;
+            case 6: Capture(TEXT("Run44")); Check(TEXT("Run"),Speed>260 && Height(TEXT("Head"))<154); ++Stage; break;
             case 7:
                 if (!Pawn->NearCart() && Time<3) break;
                 Walk(false); Key(Sprint,false); Key(Cover,true); ++Stage; break;
             case 8:
-                Check(TEXT("Cover"),Pawn->InCover() && Pawn->IsCrouched());
+                Check(TEXT("Cover"),Pawn->InCover() && Pawn->IsCrouched() && Height(TEXT("Head"))<95);
                 Capture(TEXT("Cover31")); Key(Cover,false); ++Stage; break;
             case 9: Key(Vault,true); ++Stage; break;
             case 10: Check(TEXT("Vault"),Pawn->Vaulting()); Key(Vault,false); ++Stage; break;
@@ -112,10 +123,26 @@ void RunPHMovementTest(UWorld* World)
                 Check(TEXT("CenterSeatsBlock"),Pawn->GetActorLocation().Y<100);
                 ++Stage; break;
             case 21:
+                Pawn->SetActorLocationAndRotation({195,Aisle::LeftLane,93},FRotator::ZeroRotator);
+                Time=0;
+                PC->SetControlRotation(FRotator(-13,90,0));
+                ++Stage; break;
+            case 22:
+                if (Time<1.4f) break;
+                Time=0;
+                Check(TEXT("RightPivot"),FMath::Abs(Body->GetRelativeRotation().Yaw-90)<2);
+                PC->SetControlRotation(FRotator(-13,0,0));
+                ++Stage; break;
+            case 23:
+                if (Time<1.3f) break;
+                Check(TEXT("LeftPivot"),FMath::Abs(Body->GetRelativeRotation().Yaw)<2 &&
+                    FMath::Abs(Pawn->GetActorRotation().Yaw)<2);
+                ++Stage; break;
+            case 24:
                 UE_LOG(LogTemp,Display,TEXT("PHMovementTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
                 FPlatformMisc::RequestExitWithStatus(false,Passed?0:1); ++Stage; break;
             }
-            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12 && Stage!=15 && Stage!=17) Time=0;
+            if (Stage!=0 && Stage!=7 && Stage!=11 && Stage!=12 && Stage!=15 && Stage!=17 && Stage!=22 && Stage!=23) Time=0;
         }
         if (Pad)
             PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::Gamepad_LeftY,
