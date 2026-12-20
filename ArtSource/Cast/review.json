@@ -1,0 +1,74 @@
+{
+  "Arjun": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0095,
+      1.827
+    ],
+    "triangles": 18458,
+    "max_weights": 4,
+    "arm_probe_m": 0.254,
+    "sha256": "0b3d5ba4cd57a058e826ca830fca14bad4fc459c9428749ed02b0d3a7f31fdfd"
+  },
+  "Faiz": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0095,
+      1.816
+    ],
+    "triangles": 17122,
+    "max_weights": 4,
+    "arm_probe_m": 0.254,
+    "sha256": "c20f755fc1f0c3d2dab1b17d63a583c96386158fa8ffa78ab740ae29d243835a"
+  },
+  "Joseph": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0095,
+      1.8292
+    ],
+    "triangles": 23438,
+    "max_weights": 4,
+    "arm_probe_m": 0.254,
+    "sha256": "b85d98cbbd66ebc85e65ccd9fd84cf5d1e01156a9ee82742e267b1e473045220"
+  },
+  "Meera": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0084,
+      1.784
+    ],
+    "triangles": 18684,
+    "max_weights": 4,
+    "arm_probe_m": 0.241,
+    "sha256": "431bcdbc6be4269887bc574138f5601358cf9296ea80a3b4132837f5fce968bd"
+  },
+  "Leela": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0084,
+      1.784
+    ],
+    "triangles": 18040,
+    "max_weights": 4,
+    "arm_probe_m": 0.241,
+    "sha256": "49e11fd066cb47546a253dd83a44992110f76385c2c346206e3e8d0c737766ca"
+  },
+  "Tara": {
+    "meshes": 4,
+    "bones": 65,
+    "z_m": [
+      -0.0084,
+      1.7894
+    ],
+    "triangles": 22996,
+    "max_weights": 4,
+    "arm_probe_m": 0.241,
+    "sha256": "16aa218a47019e7f2880a20d4db687309a925587012befd225bb4464b8d999fe"
+  }
+}
