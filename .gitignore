@@ -18,6 +18,9 @@
 *.VC.db
 *.vcxproj.user
 /Plugins/**/Intermediate/
+/Plugins/Inkpot/Binaries/
+/Plugins/Inkpot/Source/
+/Plugins/Inkpot/LICENSE
 /Plugins/**/Saved/
 /Plugins/**/DerivedDataCache/
 

@@ -8,7 +8,7 @@ public class PseudoHijack : ModuleRules
         PrivateDependencyModuleNames.AddRange(new[]
         {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
-            "GameplayTags", "CommonUI", "UMG"
+            "GameplayTags", "CommonUI", "UMG", "Inkpot", "InkPlusPlus"
         });
     }
 }

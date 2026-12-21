@@ -32,9 +32,18 @@ function Test-Session([string]$Name, [string]$Tool, [string[]]$Options, [string]
     }
 }
 
+if (!(Test-Path "$root/Plugins/Inkpot/Source/Inkpot/Inkpot.Build.cs")) {
+    & "$PSScriptRoot/PrepareInk.ps1"
+}
 Invoke-BuildStep Editor "$Engine\Build\BatchFiles\Build.bat" @(
     'PseudoHijackEditor','Win64','Development',"-Project=$project",'-WaitMutex')
 Test-Session Validation $editor @($project,'-run=DataValidation') 'Success - '
+Invoke-BuildStep GatherTara $editor @($project,'-run=GatherText','-config=Config/GatherTara.ini','-SkipNestedMacroPrepass','-unattended','-nop4','-NullRHI')
+foreach ($line in Import-Csv "$root/Dialogue/C01/Lines.csv") {
+    if (!(Select-String "$root/Saved/Ink/Gather/Tara.manifest" -SimpleMatch -Pattern $line.SubtitleKey -Quiet)) {
+        throw "Missing subtitle $($line.SubtitleKey)"
+    }
+}
 Test-Session Story $editor @($project,'-ExecCmds=Automation RunTests PseudoHijack.Story;Quit',
     '-TestExit=Automation Test Queue Empty') 'Result={Success} Name={FirstQuestion} Path={PseudoHijack.Story.FirstQuestion}'
 Invoke-BuildStep Package "$Engine\Build\BatchFiles\RunUAT.bat" @(
@@ -48,6 +57,16 @@ foreach ($ext in 'pak','utoc','ucas') {
     }
 }
 $game = "$archive\Windows\PseudoHijack.exe"
+$manifests = Get-ChildItem "$archive/Windows/Manifest_*UFSFiles_Win64.txt"
+if (!$manifests -or (Select-String -Path $manifests.FullName -Pattern 'inklecate|ink_compiler|InkpotEditor' -Quiet)) {
+    throw 'Cannot verify runtime-only Ink packaging'
+}
+foreach ($file in 'Tara.csv','Tara.json','InkNotices.txt') {
+    if (!(Select-String -Path $manifests.FullName -SimpleMatch -Pattern "Content/Dialogue/$file" -Quiet)) {
+        throw "Missing packaged dialogue file $file"
+    }
+}
+Test-Session Ink $game @('-PHInkTest','-windowed','-ResX=1280','-ResY=720') 'PHInkTest: PASS'
 Test-Session Boot $game @('-PHTestReload','-windowed','-ResX=1280','-ResY=720') 'PHTestReload: PASS'
 if (@(Select-String -Path "$logs\Boot.log" -SimpleMatch -Pattern 'Bringing World /Engine/Maps/Entry.Entry up for play').Count -lt 2) {
     throw 'Expected Entry to load twice'

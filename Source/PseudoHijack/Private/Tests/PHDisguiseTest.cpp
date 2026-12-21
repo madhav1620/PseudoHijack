@@ -60,15 +60,15 @@ void RunPHDisguiseTest(UWorld* World)
         {
         case 0:
         {
-            FPHDisguise Rules;
+            FPHDisguise DisguiseRules;
             Check(TEXT("Plain"),!Look.bTee && !Look.Escorted() && Look.CanMeetJoseph());
-            Rules.Change(false);
-            Check(TEXT("ShirtOnly"),!Rules.Escorted() && !Rules.Recognises(EPHWitness::Traveller));
-            Rules.VisitLeela();
-            Check(TEXT("Abandon"),Rules.UpdateRoute({950,0,92}) && !Rules.Escorted() && !Rules.CanMeetJoseph());
-            Rules.VisitLeela();
-            Rules.VisitLeela();
-            Check(TEXT("RightExit"),Rules.UpdateRoute({1340,466,92}) && !Rules.Escorted());
+            DisguiseRules.Change(false);
+            Check(TEXT("ShirtOnly"),!DisguiseRules.Escorted() && !DisguiseRules.Recognises(EPHWitness::Traveller));
+            DisguiseRules.VisitLeela();
+            Check(TEXT("Abandon"),DisguiseRules.UpdateRoute({950,0,92}) && !DisguiseRules.Escorted() && !DisguiseRules.CanMeetJoseph());
+            DisguiseRules.VisitLeela();
+            DisguiseRules.VisitLeela();
+            Check(TEXT("RightExit"),DisguiseRules.UpdateRoute({1340,466,92}) && !DisguiseRules.Escorted());
             Check(TEXT("Commit"),Story->RecordBell(Story->GetSnapshot().SceneInstance)==EPHCommit::Applied);
             Go(402,-69,-35);
             break;

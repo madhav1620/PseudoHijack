@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.42.21",
+  "FriendlyName": "Inkpot",
+  "CreatedBy": "The Chinese Room",
+  "EnabledByDefault": false,
+  "Modules": [
+    { "Name": "Inkpot", "Type": "Runtime", "LoadingPhase": "PreDefault" },
+    { "Name": "InkPlusPlus", "Type": "Runtime", "LoadingPhase": "PreDefault" }
+  ]
+}

@@ -1,4 +1,5 @@
 #include "World/PHRowEight.h"
+#include "Dialogue/PHTaraDialogue.h"
 #include "World/PHCharacter.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "Components/AudioComponent.h"
@@ -37,6 +38,7 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
     ResetApproach();
     if (Record.Question!=EPHQuestion::Unasked)
     {
+        TaraCaption=FPHTaraDialogue::Read(Record).Caption;
         ShowReport();
     }
 }
@@ -336,6 +338,7 @@ void FPHRowEight::Answer(EPHQuestion Choice,bool Timeout)
     const auto Commit=Story->CommitQuestion(Record.SceneInstance,Choice,Timeout,Route,Retries);
     if (Commit!=EPHCommit::Applied) return;
     Record=Story->GetSnapshot();
+    TaraCaption=FPHTaraDialogue::Read(Record).Caption;
     Beat=EPHBeat::Testimony;
     Speaker=0;
     React();
@@ -417,6 +420,7 @@ FString FPHRowEight::Caption() const
 
 const TCHAR* FPHRowEight::Account(int Index) const
 {
+    if (Index==0 && !TaraCaption.IsEmpty()) return *TaraCaption;
     static const TCHAR* Open[]={
         TEXT("TARA     I heard someone say it. I was picking up my bag."),
         TEXT("LEELA     I moved a coat back to 2C. The cuff caught on my ring."),

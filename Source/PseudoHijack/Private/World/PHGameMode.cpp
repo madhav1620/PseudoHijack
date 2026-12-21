@@ -9,6 +9,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 void RunPHWalkthrough(UWorld* World);
+void RunPHInkTest(UPHNarrativeSubsystem* Session);
 void RunPHRowTest(UWorld* World);
 void RunPHReloadTest(UWorld* World);
 void RunPHMovementTest(UWorld* World);
@@ -56,7 +57,8 @@ void APHGameMode::StartPlay()
         }
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHWalkthrough"))) RunPHWalkthrough(GetWorld());
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHInkTest"))) RunPHInkTest(Session);
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHWalkthrough"))) RunPHWalkthrough(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
     {

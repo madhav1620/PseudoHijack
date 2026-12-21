@@ -32,6 +32,7 @@ struct FPHRowEight
     EPHBeat Beat=EPHBeat::Intro;
     EPHPath Route=EPHPath::None;
     FPHStorySnapshot Record;
+    FString TaraCaption;
     float Remaining=0,Window=0;
     FPHPerception FaizSense;
     FPHGuard Patrol;
