@@ -17,6 +17,8 @@ void RunPHRowTest(UWorld* World)
     auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
 
     auto* Story=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    const bool Catch=FParse::Param(FCommandLine::Get(),TEXT("PHCatch"));
+    const bool Spill=FParse::Param(FCommandLine::Get(),TEXT("PHSpill"));
     const bool CrowdTest=FParse::Param(FCommandLine::Get(),TEXT("PHCrowd"));
     const bool GuardTest=FParse::Param(FCommandLine::Get(),TEXT("PHGuard"));
     const bool Rear=FParse::Param(FCommandLine::Get(),TEXT("PHRear"));
@@ -113,6 +115,33 @@ void RunPHRowTest(UWorld* World)
                 Stage=100;
             }
             break;
+        case 120:
+            if (M.Patrol.Watch==EPHWatch::Left) Tasks|=1;
+            if (M.Patrol.Watch==EPHWatch::ToRight) Tasks|=2;
+            if (!M.CanCatch() && ++Wait<40) { --Stage; break; }
+            Check(TEXT("RightWatch"),Tasks==3 && M.CanCatch() && M.WalkWindow()>4 && M.Patrol.Yaw>75);
+            Shot(TEXT("Bottle"));
+            if (Catch) Key(EKeys::Q,true);
+            break;
+        case 121:
+            if (Spill && M.Bottle==EPHBottle::Rolling && ++Wait<60) { --Stage; break; }
+            Check(TEXT("Choice"),Catch ? M.Bottle==EPHBottle::Caught && M.Patrol.Watch==EPHWatch::Right :
+                M.Bottle==EPHBottle::Spilled && M.Patrol.Watch==EPHWatch::Spill);
+            Check(TEXT("Opening"),M.WalkWindow()>4 && M.Record.Revision==1);
+            Shot(Spill ? TEXT("WetFloor") : TEXT("Quiet"));
+            Key(EKeys::W,true);
+            Last=EKeys::Invalid;
+            Wait=0;
+            break;
+        case 122:
+            if (Pawn->GetActorLocation().X>1135 && ++Wait<6) { --Stage; break; }
+            Key(EKeys::W,false);
+            Check(TEXT("TimedApproach"),M.Retries==1 && M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill) &&
+                !Pawn->IsCrouched() && !M.bGroup && M.FaizSense.Suspicion==0);
+            Wait=0;
+            Key(EKeys::E,true);
+            Stage=12;
+            break;
         case 107:
             Key(EKeys::LeftShift,true);
             Key(EKeys::W,true);
@@ -176,7 +205,32 @@ void RunPHRowTest(UWorld* World)
         }
         case 3:
             Check(TEXT("Retry"),M.Retries==1 && Pawn->GetActorLocation().X>1300 && Story->GetSnapshot().Revision==1);
-            if (Rear) Go(2015,-18);
+            if (Catch || Spill)
+            {
+                for (int FPS : {30,60})
+                {
+                    FPHGuard Loop;
+                    int Openings=0;
+                    bool Open=false;
+                    for (int Frame=0; Frame<FPS*32; ++Frame)
+                    {
+                        Loop.Step(1.f/FPS,{},false);
+                        if (!Open && Loop.Opening()>0) ++Openings;
+                        Open=Loop.Opening()>0;
+                    }
+                    Check(TEXT("RepeatWatch"),Openings==2);
+                    for (int Frame=0; Frame<FPS*15 && !Loop.Opening(); ++Frame)
+                        Loop.Step(1.f/FPS,{},false);
+                    Check(TEXT("WatchReady"),Loop.Opening()>0);
+                    Loop.Step(1.f/FPS,TOptional<FVector>(FVector(1340,466,0)),false);
+                    Check(TEXT("Interrupted"),Loop.Opening()==0 && Loop.Task==EPHGuardTask::Investigate);
+                    Loop.Step(1.f/FPS,{},true);
+                    Check(TEXT("RearPriority"),Loop.Opening()==0 && Loop.Task==EPHGuardTask::Diverted);
+                }
+                Check(TEXT("ResetSchedule"),M.Bottle==EPHBottle::Ready && M.WalkWindow()==0);
+                Stage=120;
+            }
+            else if (Rear) Go(2015,-18);
             else Key(Blend ? EKeys::Gamepad_FaceButton_Left : EKeys::C,true);
             break;
         case 4:
@@ -243,7 +297,9 @@ void RunPHRowTest(UWorld* World)
             Check(TEXT("Joseph"),M.Speaker==2 && FString(M.Account(2)).Contains(TEXT("Yellow"))==Leading);
             break; // Let the shared interact action return to idle between X and E.
         case 20: Key(EKeys::E,true); break;
-        case 21: Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
+        case 21:
+            if (Catch || Spill) Check(TEXT("RouteRecorded"),M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill));
+            Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
         case 22:
             UE_LOG(LogTemp,Display,TEXT("PHRowTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);

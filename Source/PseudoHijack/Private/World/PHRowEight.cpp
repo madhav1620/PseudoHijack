@@ -19,6 +19,7 @@ namespace
 void FPHRowEight::BuildFigures(AActor* Rig)
 {
     auto* Mode=Rig->GetWorld()->GetAuthGameMode<APHGameMode>();
+    BuildBottle(Rig);
     SeatWitness(Rig);
     Figures.Add(Mode->AddRole(Rig,TEXT("Leela"),{983,-85,0},25));
     Figures.Add(Mode->AddRole(Rig,TEXT("Joseph"),{930,45,0},-15));
@@ -56,6 +57,7 @@ void FPHRowEight::ResetApproach()
     Figures[WalkerA]->SetVisibility(false,true);
     Figures[WalkerB]->SetVisibility(false,true);
     Patrol={};
+    ResetBottle();
     Reports=0;
     ReportDelay=ReportCooldown=ReportFlash=0;
     Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->ResetPassengers();
@@ -248,11 +250,14 @@ void FPHRowEight::Tick(float Dt)
     const bool Left=P.X<1300 && P.X>1085 && P.Y<=98;
     const bool Hidden=Window>0 || (Left && (Pawn->IsCrouched() || bGroup));
     UpdateGuard(Dt,(Crossing || Left) && !Hidden);
+    TickBottle(Dt);
     if (P.Y<100 && bRight && Window>0 && bRear) Route=EPHPath::Rear;
     if (P.X<1230 && P.Y<98 && Route!=EPHPath::Rear && !bRight)
     {
         if (bGroup) Route=EPHPath::Group;
         else if (Pawn->IsCrouched()) Route=EPHPath::Low;
+        else if (WalkWindow()>0 && !Pawn->Running() && P.X<=1140 && FaizSense.Suspicion==0)
+            Route=Patrol.Watch==EPHWatch::Spill ? EPHPath::Spill : EPHPath::Timed;
     }
     if (FaizSense.Notice==EPHNotice::Detected || (P.X<1120 && Route==EPHPath::None) ||
         (P.X<1190 && P.Y>100) || (P.X<1580 && P.Y<95 && bRight && Route!=EPHPath::Rear && Window<=0))
@@ -339,6 +344,8 @@ const TCHAR* FPHRowEight::RouteName() const
     case EPHPath::Group: return TEXT("Passenger cover");
     case EPHPath::Low: return TEXT("Low approach");
     case EPHPath::Rear: return TEXT("Rear diversion");
+    case EPHPath::Timed: return TEXT("Timed walk");
+    case EPHPath::Spill: return TEXT("Bottle diversion");
     default: return TEXT("Choose your approach");
     }
 }
@@ -355,7 +362,9 @@ FString FPHRowEight::Hint() const
     if (P.X>1480) return TEXT("Cross behind row 14 to the right aisle");
     if (bGroup) return TEXT("Walk with the group to 08. Running breaks cover.");
     if (Pawn->IsCrouched()) return TEXT("Stay low. Approach the gold shirt at 08.");
-    if (P.X>=1300 && P.Y<90 && !bRight) return TEXT("E / X     Blend with returning passengers");
+    if (CanCatch()) return TEXT("Q / LT    Catch the bottle    /    Let it spill for more time");
+    if (WalkWindow()>0) return TEXT("Walk to Tara on the left. Sprinting can give you away.");
+    if (P.X>=1300 && P.Y<90 && !bRight) return TEXT("E / X    Blend here, or wait for Faiz to check the right aisle.");
     return TEXT("C / B     Crouch to stay out of sight");
 }
 
@@ -369,6 +378,10 @@ FString FPHRowEight::Caption() const
         return TEXT("MEERA     Did you see the man in the yellow raincoat?");
     }
     if (Beat==EPHBeat::Approach && Warning>0) return TEXT("FAIZ     Back to your seat. Now.      /      Retry from row 10");
+    if (Beat==EPHBeat::Approach && Bottle==EPHBottle::Rolling)
+        return TEXT("[A bottle rolls toward the right aisle.]");
+    if (Beat==EPHBeat::Approach && Bottle==EPHBottle::Spilled && SpillAge<2.2f)
+        return TEXT("[Water spills. Passengers lift their bags.]");
     if (Beat==EPHBeat::Approach && AlertTime>.7f)
         return Listeners ? TEXT("[Faiz whistles. Heads turn toward the crossing.]") : TEXT("[Faiz whistles twice.]");
     if (Asking()) return CurrentLine==1 ? TEXT("ARJUN     The man in the yellow raincoat?") :

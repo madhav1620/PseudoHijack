@@ -8,7 +8,7 @@ void FPHGuard::Enter(EPHGuardTask Next)
     if (Task==EPHGuardTask::Patrol)
     {
         Pause=1.6f;
-        bOutbound=true;
+        Watch=EPHWatch::Post;
     }
 }
 
@@ -29,6 +29,46 @@ bool FPHGuard::Move(float Dt,FVector Goal,float Pace)
     Position+=Delta*(Travel/Distance);
     Speed=Travel/Dt;
     return Travel>=Distance;
+}
+
+float FPHGuard::Opening() const
+{
+    if (Task!=EPHGuardTask::Patrol || (Watch!=EPHWatch::Right && Watch!=EPHWatch::Spill)) return 0;
+    return FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw,90.f))<15.f ? Pause : 0.f;
+}
+
+void FPHGuard::CheckSpill()
+{
+    if (Opening()<=0) return;
+    Watch=EPHWatch::Spill;
+    Pause=5.f;
+}
+
+void FPHGuard::FollowSchedule(float Dt)
+{
+    // Only count usable watch time once the turn is complete. Interruptions
+    // return via Post instead of resuming a stale opening in the middle of a scan.
+    switch (Watch)
+    {
+    case EPHWatch::Post:
+    case EPHWatch::Left:
+        Turn(Dt,-90);
+        if (FMath::Abs(Yaw+90)<1 && (Pause-=Dt)<=0)
+            Watch=Watch==EPHWatch::Post ? EPHWatch::ToLeft : EPHWatch::ToRight;
+        break;
+    case EPHWatch::ToLeft:
+        if (Move(Dt,{1260,155,0},104)) { Watch=EPHWatch::Left; Pause=1.6f; }
+        break;
+    case EPHWatch::ToRight:
+        if (Move(Dt,Post,104)) { Watch=EPHWatch::Right; Pause=5.4f; }
+        break;
+    case EPHWatch::Right:
+    case EPHWatch::Spill:
+        Turn(Dt,90);
+        Pause=FMath::Max(0.f,Pause-Dt);
+        if (Pause==0) { Watch=EPHWatch::Post; Pause=1.6f; }
+        break;
+    }
 }
 
 void FPHGuard::Step(float Dt,const TOptional<FVector>& Cue,bool Distracted)
@@ -56,16 +96,7 @@ void FPHGuard::Step(float Dt,const TOptional<FVector>& Cue,bool Distracted)
     switch (Task)
     {
     case EPHGuardTask::Patrol:
-        if (Pause>0)
-        {
-            Pause-=Dt;
-            Turn(Dt,-90);
-        }
-        else if (Move(Dt,bOutbound ? FVector(1260,155,0) : Post,104))
-        {
-            bOutbound=!bOutbound;
-            Pause=1.6f;
-        }
+        FollowSchedule(Dt);
         break;
     case EPHGuardTask::Investigate:
     {
@@ -101,6 +132,15 @@ const TCHAR* FPHGuard::Status() const
     case EPHGuardTask::Search: return TEXT("SEARCHING");
     case EPHGuardTask::Return: return TEXT("RETURNING");
     case EPHGuardTask::Diverted: return TEXT("DISTRACTED");
-    default: return TEXT("PATROLLING");
+    default:
+        switch (Watch)
+        {
+        case EPHWatch::Right: return TEXT("RIGHT AISLE");
+        case EPHWatch::Spill: return TEXT("WET FLOOR");
+        case EPHWatch::Left: return TEXT("LEFT AISLE");
+        case EPHWatch::ToRight: return TEXT("TURNING AWAY");
+        case EPHWatch::ToLeft: return TEXT("CROSSING");
+        default: return TEXT("ON WATCH");
+        }
     }
 }

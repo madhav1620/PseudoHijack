@@ -51,8 +51,10 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Panel(W-318,34,282,90,Ink);
         Text(FString::Printf(TEXT("ROW  %02d     /     %s"),Row,P.Y<98 ? TEXT("LEFT") :
             P.Y>350 ? TEXT("RIGHT") : TEXT("CROSSING")),W-297,48,1.1f,Paper);
+        const float Gap=M.WalkWindow();
         const FString Status=M.FaizSense.Suspicion>0 ? FString(M.FaizSense.Label()) : M.Window>0 ?
-            FString::Printf(TEXT("CLEAR     %.1f s"),M.Window) : M.bGroup ? TEXT("BLENDING") :
+            FString::Printf(TEXT("CLEAR     %.1f s"),M.Window) :
+            Gap>0 ? FString::Printf(TEXT("LEFT OPEN   %.1f s"),Gap) : M.bGroup ? TEXT("BLENDING") :
             Player->IsCrouched() ? TEXT("LOW PROFILE") : TEXT("EXPOSED");
         Text(Status,W-297,83,1.1f,M.FaizSense.Suspicion>0 ? Red : Mint);
         if (M.FaizSense.Suspicion>0) Panel(W-318,120,282*M.FaizSense.Suspicion,4,Red);
@@ -60,6 +62,28 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
 
         Panel(W-318,130,282,40,Ink);
         Text(FString::Printf(TEXT("FAIZ    /    %s"),M.Patrol.Status()),W-297,138,1.f,Gold);
+
+        if (Gap>0 && M.FaizSense.Suspicion<=0) Panel(W-318,120,282*Gap/5.4f,4,Mint);
+        if (M.CanCatch())
+        {
+            Panel(W-318,176,282,48,Ink);
+            // The rolling bottle can be below the shoulder camera at the seat edge.
+            Panel(W-293,183,10,5,Gold);
+            Panel(W-295,189,14,4,Mint);
+            Panel(W-298,193,20,23,Mint);
+            Panel(W-298,199,20,8,Ink);
+            Text(TEXT("Q / LT    CATCH"),W-258,189,1.04f,Gold);
+        }
+        else if (M.Bottle==EPHBottle::Spilled)
+        {
+            Panel(W-318,176,282,40,Ink);
+            Text(TEXT("WET FLOOR   /   RIGHT"),W-297,184,1.f,Gold);
+        }
+        else if (M.Bottle==EPHBottle::Caught && Gap>0)
+        {
+            Panel(W-318,176,282,40,Ink);
+            Text(TEXT("BOTTLE SECURED"),W-297,184,1.f,Mint);
+        }
 
         // Top-down cabin strip. Fixed numbered rows, no omniscient enemy markers.
         Panel(36,139,188,366,Ink);

@@ -10,7 +10,8 @@ class UPHNarrativeSubsystem;
 class UAudioComponent;
 
 enum class EPHBeat { Intro, Approach, Question, Testimony, Report };
-enum class EPHPath { None, Low, Group, Rear };
+enum class EPHPath { None, Low, Group, Rear, Timed, Spill };
+enum class EPHBottle { Ready, Rolling, Caught, Spilled };
 
 struct FPHRowEight
 {
@@ -35,6 +36,10 @@ struct FPHRowEight
     float Remaining=0,Window=0;
     FPHPerception FaizSense;
     FPHGuard Patrol;
+    EPHBottle Bottle=EPHBottle::Ready;
+    bool CanCatch() const;
+    void CatchBottle();
+    float WalkWindow() const;
     int32 Listeners=0;
     void WitnessSprint(FVector Eye,FVector Sighting);
     float ReportDelay=0, ReportFlash=0;
@@ -50,6 +55,12 @@ private:
     TArray<TWeakObjectPtr<USceneComponent>> Figures;
     float Clock=0,Warning=0;
     bool bBell=false,bRight=false;
+    TWeakObjectPtr<USceneComponent> BottleMesh, Water;
+    TWeakObjectPtr<USceneComponent> Bags[2];
+    float RollTime=0, SpillAge=0;
+    void BuildBottle(AActor* Rig);
+    void ResetBottle();
+    void TickBottle(float Dt);
     void ResetApproach();
     void UpdateGuard(float Dt,bool CanSee);
     void PoseGuard(float Speed);

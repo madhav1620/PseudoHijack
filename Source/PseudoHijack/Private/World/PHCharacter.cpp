@@ -251,6 +251,11 @@ bool APHCharacter::PanelOn() const
 
 void APHCharacter::Cover()
 {
+    if (Mission.Active() && Mission.CanCatch())
+    {
+        Mission.CatchBottle();
+        return;
+    }
     if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     if (bCover) { bCover = false; UnCrouch(); return; }
     if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
