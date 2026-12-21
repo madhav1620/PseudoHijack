@@ -31,7 +31,7 @@ void RunPHRowTest(UWorld* World)
     const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PHTimedChoices"));
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
-        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f,Tasks=0]() mutable
+        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f,Tasks=0,BeforeTalk=FRotator::ZeroRotator]() mutable
     {
         auto& M=Pawn->Mission;
         auto Check=[&](const TCHAR* Label,bool Ok)
@@ -150,6 +150,7 @@ void RunPHRowTest(UWorld* World)
             Check(TEXT("TimedApproach"),M.Retries==1 && M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill) &&
                 !Pawn->IsCrouched() && !M.bGroup && M.FaizSense.Suspicion==0);
             Wait=0;
+            BeforeTalk=PC->GetControlRotation();
             Key(EKeys::E,true);
             Stage=12;
             break;
@@ -279,6 +280,7 @@ void RunPHRowTest(UWorld* World)
             if (Blend) Check(TEXT("Queue"),M.GroupClear() && !M.Reports);
             Check(TEXT("Path"),M.Retries==1 && M.Route==(Rear ? EPHPath::Rear : Blend ? EPHPath::Group : EPHPath::Low));
             Shot(TEXT("Approach"));
+            BeforeTalk=PC->GetControlRotation();
             Key(EKeys::E,true);
             break;
         case 12:
@@ -311,7 +313,8 @@ void RunPHRowTest(UWorld* World)
             Key(EKeys::E,true);
             break;
         case 17:
-            Check(TEXT("CameraReturn"),PC->GetViewTarget()==Pawn && M.MouthWeight()<.01f);
+            Check(TEXT("CameraReturn"),PC->GetViewTarget()==Pawn && M.MouthWeight()<.01f &&
+                !Pawn->GetMesh()->bHiddenInGame && PC->GetControlRotation().Equals(BeforeTalk,.1));
             Check(TEXT("Leela"),M.Speaker==1 && FString(M.Account(1)).Contains(TEXT("yellow"))==Leading);
             Shot(TEXT("Leela"));
             break;

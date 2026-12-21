@@ -21,6 +21,7 @@ struct FPHRowEight
     void Answer(int32 Index);
     void ToggleTime();
     void EndConversation();
+    void StopOpening();
     bool Asking() const { return Beat==EPHBeat::Testimony && CurrentLine>=0 && CurrentLine<2; }
     float MouthWeight() const;
     bool Active() const { return Pawn!=nullptr; }
@@ -55,6 +56,14 @@ struct FPHRowEight
     int32 Retries=0,Speaker=0;
 
 private:
+    void StartOpening();
+    void FinishOpening();
+    void MoveOpeningCameras();
+    TWeakObjectPtr<class ALevelSequenceActor> Opening;
+    TArray<TWeakObjectPtr<class ACameraActor>> Shots;
+    TWeakObjectPtr<AActor> PreviousView;
+    FRotator PreviousAim=FRotator::ZeroRotator;
+    bool bWasHidden=false;
     APHCharacter* Pawn=nullptr;
     UPHNarrativeSubsystem* Story=nullptr;
     TWeakObjectPtr<UAudioComponent> Ring;

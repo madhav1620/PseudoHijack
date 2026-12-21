@@ -83,14 +83,21 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
                    TEXT("If time runs out, you stay silent and hear Faiz out.   /   LISTEN"),C,Y+213,1.12f,Paper,true);
         return;
     }
+    if (M.Beat==EPHBeat::Intro)
+    {
+        Panel(0,0,W,66,Ink);
+        Panel(0,H-66,W,66,Ink);
+        Text(TEXT("AAJ 406    /    SOMEONE IN YELLOW"),42,21,1.08f,Gold);
+        Text(TEXT("F2 / View    Training cabin"),W-304,21,1.f,Paper);
+        Panel(C-448,H-150,896,62,Ink);
+        Text(M.Caption(),C,H-134,1.26f,Paper,true);
+        Text(TEXT("E / X    Skip opening"),W-258,H-45,1.06f,Gold);
+        return;
+    }
     Panel(36,34,404,90,Ink);
     Panel(36,34,4,90,Gold);
     Text(TEXT("AAJ 406     /     SOMEONE IN YELLOW"),58,48,1.f,Gold);
     Text(M.Beat==EPHBeat::Approach ? TEXT("Reach Tara at row 08") : TEXT("The first witness"),58,78,1.38f,Paper);
-    if (M.Beat==EPHBeat::Intro)
-    {
-        Text(TEXT("F2 / View     Training cabin"),W-322,52,1.03f,Paper);
-    }
     if (M.Beat==EPHBeat::Approach)
     {
         const int Row=FMath::Clamp(FMath::RoundToInt(P.X/Aisle::RowSpacing),1,18);

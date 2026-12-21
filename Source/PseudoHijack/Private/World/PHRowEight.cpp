@@ -41,6 +41,7 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
         TaraCaption=FPHTaraDialogue::Read(Record).Caption;
         ShowReport();
     }
+    else StartOpening();
 }
 
 void FPHRowEight::ShowReport()
@@ -245,7 +246,8 @@ void FPHRowEight::Tick(float Dt)
     if (Beat==EPHBeat::Intro)
     {
         if (!bBell && Clock>=1.1f) SoundBell();
-        if (Clock>=10) { Beat=EPHBeat::Approach; Clock=0; }
+        MoveOpeningCameras();
+        if (Clock>=10 || !Opening.IsValid()) FinishOpening();
         return;
     }
     if (Beat==EPHBeat::Question)
@@ -299,6 +301,11 @@ void FPHRowEight::Tick(float Dt)
 
 void FPHRowEight::Use()
 {
+    if (Beat==EPHBeat::Intro)
+    {
+        FinishOpening();
+        return;
+    }
     if (Beat==EPHBeat::Question && Prompt.bWarning)
     {
         Prompt.bWarning=false;
@@ -317,7 +324,6 @@ void FPHRowEight::Use()
         if (!Prompt.Begin(Record,TEXT("A"))) return;
         Pawn->GetCharacterMovement()->StopMovementImmediately();
         Pawn->ConsumeMovementInputVector();
-        Pawn->GetController()->SetControlRotation(FRotator(-10,180,0));
         ReportDelay=ReportFlash=0;
         PoseGuard(0);
         if (WarningSound.IsValid()) WarningSound->Stop();

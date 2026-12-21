@@ -67,6 +67,9 @@ foreach ($file in 'Tara.csv','Tara.json','InkNotices.txt') {
     }
 }
 Test-Session Ink $game @('-PHInkTest','-windowed','-ResX=1280','-ResY=720') 'PHInkTest: PASS'
+$opening = @('-PHOpeningTest','-UseFixedTimeStep','-FPS=30','-windowed','-ForceRes','-ResX=1280','-ResY=720')
+Test-Session Opening $game $opening 'PHOpeningTest: PASS'
+Test-Session SkipOpening $game ($opening + '-PHSkipOpening') 'PHOpeningTest: PASS'
 Test-Session Boot $game @('-PHTestReload','-windowed','-ResX=1280','-ResY=720') 'PHTestReload: PASS'
 if (@(Select-String -Path "$logs\Boot.log" -SimpleMatch -Pattern 'Bringing World /Engine/Maps/Entry.Entry up for play').Count -lt 2) {
     throw 'Expected Entry to load twice'

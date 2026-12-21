@@ -154,6 +154,7 @@ void APHCharacter::SwitchMode()
 
 void APHCharacter::EndPlay(const EEndPlayReason::Type Reason)
 {
+    Mission.StopOpening();
     Mission.EndConversation();
     if (IsValid(TaraCamera)) TaraCamera->Destroy();
     if (auto* PC = Cast<APlayerController>(Controller))
@@ -185,7 +186,7 @@ void APHCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 
 void APHCharacter::SwapShoulder()
 {
-    if (!bTaraView) Boom->SwapShoulder();
+    if (!bTaraView && !Mission.Locked() && !Intervention.InScene()) Boom->SwapShoulder();
 }
 
 void APHCharacter::ToggleTara()
@@ -234,7 +235,7 @@ void APHCharacter::Move(const FInputActionValue& Value)
 
 void APHCharacter::Look(const FInputActionValue& Value)
 {
-    if (bTaraView || Intervention.InScene()) return;
+    if (bTaraView || Intervention.InScene() || Mission.Locked()) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
     R.Yaw += V.X*0.14;
@@ -249,7 +250,7 @@ void APHCharacter::Stick(const FInputActionValue& Value)
 
 void APHCharacter::Run(const FInputActionValue& Value)
 {
-    bRun = Value.Get<bool>();
+    bRun = Value.Get<bool>() && !Mission.Locked() && !Intervention.InScene();
     GetCharacterMovement()->MaxWalkSpeed = bRun ? SprintSpeed : WalkSpeed;
 }
 

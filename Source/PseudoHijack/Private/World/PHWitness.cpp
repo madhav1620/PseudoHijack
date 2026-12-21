@@ -47,6 +47,9 @@ void FPHRowEight::StartConversation()
     auto* Shot=Pawn->GetWorld()->SpawnActor<ACameraActor>(Eye,Aim);
     if (!Shot) return;
     Closeup=Shot;
+    PreviousView=PC->GetViewTarget();
+    PreviousAim=PC->GetControlRotation();
+    bWasHidden=Pawn->GetMesh()->bHiddenInGame;
     Shot->GetCameraComponent()->SetConstraintAspectRatio(false);
     Shot->GetCameraComponent()->SetFieldOfView(55);
     Pawn->GetMesh()->SetHiddenInGame(true);
@@ -60,13 +63,17 @@ void FPHRowEight::EndConversation()
     Voice.Reset();
     CurrentLine=INDEX_NONE;
     if (Face.IsValid()) Face->ClearMorphTargets();
-    if (Closeup.IsValid())
+    if (Closeup.IsValid() || PreviousView.IsValid())
     {
         if (auto* PC=Cast<APlayerController>(Pawn->GetController()))
-            if (PC->GetViewTarget()==Closeup.Get()) PC->SetViewTarget(Pawn);
-        Pawn->GetMesh()->SetHiddenInGame(false);
-        Closeup->Destroy();
+        {
+            PC->SetViewTarget(PreviousView.IsValid() ? PreviousView.Get() : Pawn);
+            PC->SetControlRotation(PreviousAim);
+        }
+        Pawn->GetMesh()->SetHiddenInGame(bWasHidden);
+        if (Closeup.IsValid()) Closeup->Destroy();
         Closeup.Reset();
+        PreviousView.Reset();
     }
 }
 
