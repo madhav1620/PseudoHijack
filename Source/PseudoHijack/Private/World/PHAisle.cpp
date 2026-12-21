@@ -275,6 +275,7 @@ void APHAisleHUD::DrawHUD()
     auto* Player = Cast<APHCharacter>(GetOwningPawn());
     if (!Player || !Canvas) return;
     if (Player->Mission.Active()) { DrawMission(Player); return; }
+    if (Player->Drill().InScene()) { DrawStandoff(Player); return; }
     const float Scale = Canvas->SizeX/1440.f;
     const float Bottom = Canvas->SizeY/Scale;
     const FLinearColor Gold(1,.61f,.21f), White(.9f,.95f,1), Ink(.006f,.013f,.028f,.89f);
@@ -342,8 +343,17 @@ void APHAisleHUD::DrawHUD()
     const auto& Drill=Player->Drill();
     const bool Nearby=P.X>1950 && P.Y>130;
     DrawRect(Ink,40*Scale,311*Scale,374*Scale,(Nearby ? 74 : 43)*Scale);
-    Label(Nearby ? TEXT("R4    /    RESCUE DRILL") : TEXT("Rescue drill    /    End of right aisle"),61,320,1.f,Gold);
-    if (Nearby) Label(Drill.Objective(),61,350,1.08f,Drill.Restrained() ? Mint : White);
+    Label(Nearby ? TEXT("STANDOFF    /    REHEARSAL") : TEXT("Standoff    /    End of right aisle"),61,320,1.f,Gold);
+    if (Nearby)
+    {
+        const bool Waiting=Drill.Stage()==EPHDrill::Waiting;
+        Label(Waiting ? TEXT("Q / LT   Cover at the gold rail") : Drill.Objective(),61,350,1.04f,Drill.Restrained() ? Mint : White);
+        if (Waiting && FPHIntervention::AtShield(P))
+        {
+            DrawRect(Ink,490*Scale,(Bottom-182)*Scale,460*Scale,56*Scale);
+            Label(TEXT("Q / LT    Take cover and assess"),552,Bottom-167,1.15f,Gold);
+        }
+    }
     auto* Target = Player->InteractionTarget();
     FString Note=Inventory->Message();
     if (Note.IsEmpty() && (!Target || Target->Observation.EqualTo(Player->LastObservation())))
@@ -377,7 +387,7 @@ void APHAisleHUD::DrawHUD()
     DrawRect(Ink,0, (Bottom-57)*Scale,Canvas->SizeX,57*Scale);
     Label(TEXT("WASD  Move     Mouse  Look     Shift  Run     C  Crouch     Q  Cover     Space  Vault     E  Interact"),40,Bottom-40,1.1f,White);
     Label(TEXT("V / RB  Shoulder     T / Y  Tara"),1070,Bottom-40,1.1f,Gold);
-    Label(TEXT("F2    /    Row 08 mission"),60,365,1.f,White);
+    Label(TEXT("F2    /    Row 08 mission"),60,Nearby ? 396 : 365,1.f,White);
     if (Inventory->Open())
     {
         const float Top=FMath::Max(102.f,(Bottom-438)/2);

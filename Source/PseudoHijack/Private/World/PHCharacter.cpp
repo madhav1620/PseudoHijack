@@ -106,12 +106,14 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 
 void APHCharacter::OpenQuestion()
 {
-    if (Mission.Active()) Mission.Answer(EPHQuestion::Open);
+    if (Intervention.InScene()) Intervention.Preview(EPHDecision::Talk);
+    else if (Mission.Active()) Mission.Answer(EPHQuestion::Open);
 }
 
 void APHCharacter::LeadQuestion()
 {
-    if (Mission.Active()) Mission.Answer(EPHQuestion::Lead);
+    if (Intervention.InScene()) Intervention.Preview(EPHDecision::Intervene);
+    else if (Mission.Active()) Mission.Answer(EPHQuestion::Lead);
 }
 
 void APHCharacter::RestartMission()
@@ -123,6 +125,7 @@ void APHCharacter::RestartMission()
 
 void APHCharacter::SwitchMode()
 {
+    if (Intervention.InScene()) return;
     if (Mission.Active() && Mission.Beat!=EPHBeat::Intro && Mission.Beat!=EPHBeat::Report) return;
     auto* Session=GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
     Session->bDrills=Mission.Active();
@@ -151,6 +154,12 @@ void APHCharacter::UpdateBodyVisibility(const FVector& Eye)
 void APHCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
     Super::CalcCamera(DeltaTime,OutResult);
+    if (Intervention.InScene())
+    {
+        OutResult.Location=FVector(2385,451,185);
+        OutResult.Rotation=FRotator(-12,0,0);
+        OutResult.FOV=81;
+    }
     UpdateBodyVisibility(OutResult.Location);
 }
 
@@ -169,7 +178,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
     auto* PC = Cast<APlayerController>(Controller);
     if (!PC || !PC->IsLocalController() || Vaulting()) return false;
     if (bEnabled == bTaraView) return true;
-    if (Gesture.Kind==EPHGesture::Assist) return false;
+    if (Intervention.InScene() || Gesture.Kind==EPHGesture::Assist) return false;
     if (bEnabled)
     {
         if (!IsValid(TaraCamera))
@@ -194,7 +203,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
 
 void APHCharacter::Move(const FInputActionValue& Value)
 {
-    if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
+    if (Intervention.InScene() || Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
     const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
     const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
@@ -205,7 +214,7 @@ void APHCharacter::Move(const FInputActionValue& Value)
 
 void APHCharacter::Look(const FInputActionValue& Value)
 {
-    if (bTaraView) return;
+    if (bTaraView || Intervention.InScene()) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
     R.Yaw += V.X*0.14;
@@ -226,7 +235,7 @@ void APHCharacter::Run(const FInputActionValue& Value)
 
 void APHCharacter::Duck()
 {
-    if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
+    if (Intervention.InScene() || Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     bCover = false;
     if (bIsCrouched) UnCrouch(); else Crouch();
 }
@@ -251,6 +260,16 @@ bool APHCharacter::PanelOn() const
 
 void APHCharacter::Cover()
 {
+    if (Intervention.InScene())
+    {
+        if (Intervention.Stage()==EPHDrill::Choosing)
+        {
+            Intervention.Reset();
+            bCover=false;
+            UnCrouch();
+        }
+        return;
+    }
     if (Mission.Active() && Mission.CanCatch())
     {
         Mission.CatchBottle();
@@ -258,6 +277,20 @@ void APHCharacter::Cover()
     }
     if (Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     if (bCover) { bCover = false; UnCrouch(); return; }
+    if (!Mission.Active() && Intervention.Stage()==EPHDrill::Waiting && FPHIntervention::AtShield(GetActorLocation()) &&
+        !Gesture.Pending.IsValid() && !Inventory->Open() && GetCharacterMovement()->IsMovingOnGround())
+    {
+        const FVector Mark(2358,450,GetActorLocation().Z);
+        GetCharacterMovement()->StopMovementImmediately();
+        ConsumeMovementInputVector();
+        SetActorLocation(Mark,true);
+        if (FVector::Dist2D(GetActorLocation(),Mark)>2) return;
+        SetActorRotation(FRotator::ZeroRotator);
+        bCover=true;
+        Crouch();
+        Intervention.BeginScene();
+        return;
+    }
     if (!NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     auto P = GetActorLocation();
     P.X = Aisle::Cart + (P.X < Aisle::Cart ? -69 : 69);
@@ -270,6 +303,7 @@ void APHCharacter::Cover()
 
 void APHCharacter::Vault()
 {
+    if (Intervention.InScene()) { Intervention.CycleSupport(); return; }
     if (Mission.Active()) { Mission.ToggleTime(); return; }
     if (Gesture.Kind==EPHGesture::Assist || bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
     // Flying automatically ends crouch. Resolve the full capsule before sampling the arc.
@@ -292,6 +326,17 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
+    if (Intervention.InScene())
+    {
+        Intervention.Confirm();
+        if (!Intervention.InScene())
+        {
+            bCover=false;
+            UnCrouch();
+            GetController()->SetControlRotation(FRotator(-12,0,0));
+        }
+        return;
+    }
     if (Mission.Active())
     {
         const auto Before = Mission.Beat;

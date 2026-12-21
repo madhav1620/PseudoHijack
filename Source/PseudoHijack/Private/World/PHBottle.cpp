@@ -6,7 +6,7 @@
 
 namespace
 {
-    const FVector Start(1306,-116,5);
+    const FVector BottleStart(1306,-116,5);
     constexpr float RollDuration=4.4f;
 }
 
@@ -65,7 +65,7 @@ void FPHRowEight::ResetBottle()
 {
     Bottle=EPHBottle::Ready;
     RollTime=SpillAge=0;
-    BottleMesh->SetRelativeLocationAndRotation(Start,FRotator::ZeroRotator);
+    BottleMesh->SetRelativeLocationAndRotation(BottleStart,FRotator::ZeroRotator);
     BottleMesh->SetVisibility(true,true);
     Water->SetVisibility(false,true);
     for (int I=0; I<2; ++I) Bags[I]->SetRelativeLocation({1300.+130*I,536,16});
@@ -87,13 +87,13 @@ void FPHRowEight::CatchBottle()
 void FPHRowEight::TickBottle(float Dt)
 {
     if (Bottle==EPHBottle::Ready && Patrol.Opening()>0 && !bGroup && !bRight &&
-        FVector::Dist2D(Pawn->GetActorLocation(),Start)<165)
+        FVector::Dist2D(Pawn->GetActorLocation(),BottleStart)<165)
         Bottle=EPHBottle::Rolling;
     if (Bottle==EPHBottle::Rolling)
     {
         RollTime=FMath::Min(RollTime+Dt,RollDuration);
         const double Distance=44*RollTime+23*RollTime*RollTime;
-        BottleMesh->SetRelativeLocationAndRotation(Start+FVector(0,Distance,0),
+        BottleMesh->SetRelativeLocationAndRotation(BottleStart+FVector(0,Distance,0),
             FRotator(0,0,FMath::RadiansToDegrees(Distance/4.5)));
         if (RollTime<RollDuration) return;
         Bottle=EPHBottle::Spilled;

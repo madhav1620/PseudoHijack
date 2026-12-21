@@ -53,6 +53,25 @@ void FPHIntervention::Build(AActor* Rig)
             for (uint32 Tint : {RescueInk,RescueInk,Shirt,Skin,Skin}) Parts.Add(Part(Tint));
     }
     Parts.Add(Part(0x99b5c9));
+    // A fixed galley shield leaves room to walk around either end of the counter.
+    auto BoxPart=[&](uint32 Tint,FVector At,FVector Size,bool Solid=false)
+    {
+        auto* Mesh=Part(Tint,Solid);
+        Mesh->SetStaticMesh(Box);
+        Mesh->SetRelativeLocation(At);
+        Mesh->SetRelativeScale3D(Size/100.);
+        return Mesh;
+    };
+    BoxPart(RescueInk,{2425,450,63},{34,94,126},true);
+    BoxPart(0x70869d,{2425,450,125},{36,96,4});
+    for (double Z : {34.,71.,108.})
+    {
+        BoxPart(0x354d65,{2407,450,Z-10},{2,85,33});
+        BoxPart(0xc4d4df,{2405,450,Z},{3,24,3});
+    }
+    BoxPart(0xe69a10,{2405,450,120},{2,87,4});
+    Slide=BoxPart(0x242732,FVector::ZeroVector,{24,4,5});
+    Grip=BoxPart(0x151622,FVector::ZeroVector,{6,4,12});
     Reset();
 }
 
@@ -75,6 +94,9 @@ void FPHIntervention::Pose(double Alpha)
     {
         Place((A+B)*.5,{Width,Width,(A-B).Size()+Width*.7},FRotationMatrix::MakeFromZ(B-A).Rotator());
     };
+    const bool Peaceful=Selected==EPHDecision::Talk && Outcome==EPHResult::BothAlive;
+    const double Raise=Peaceful ? FMath::SmoothStep(.22,.43,Alpha)*(1-FMath::SmoothStep(.60,.88,Alpha)) : 0.;
+    FVector WeaponHand=FVector::ZeroVector;
     const double Release=FMath::SmoothStep(.12,.38,Alpha);
     const double Kneel=FMath::SmoothStep(.32,.82,Alpha);
     const double Walk=FMath::SmoothStep(.33,1.,Alpha);
@@ -103,6 +125,9 @@ void FPHIntervention::Pose(double Alpha)
             {
                 const FVector Start=S<0 ? Arm+FVector(-17,-41,0) : Hand;
                 Hand=FMath::Lerp(Start,Hip+FVector(-26,S*5.,14),Release);
+                Hand=FMath::Lerp(Hand,Arm+FVector(-9,S*17.,32),Raise);
+                if (S>0) WeaponHand=Arm+FVector(-28,6,-12);
+                if (S>0) Hand=FMath::Lerp(WeaponHand,Hand,FMath::SmoothStep(.09,.28,Alpha));
             }
             else if (Figure==0 && S>0)
                 Hand+=FVector(-12,27,41)*(Phase==EPHDrill::Ready ? 1. : Walk);
@@ -114,7 +139,15 @@ void FPHIntervention::Pose(double Alpha)
         }
     }
     Place({RescueLineX-26,ThreatY,128-39*Kneel},{12,23,7});
-    Parts.Last()->SetVisibility(Kneel>.8);
+    Parts.Last()->SetVisibility(Kneel>.8 && Raise<.1);
+    const double Drop=FMath::SmoothStep(.09,.27,Alpha);
+    const FVector At=FMath::Lerp(WeaponHand,FVector(2606,598,30),Drop);
+    const FRotator Angle(0,Drop*58,Drop*90);
+    Slide->SetRelativeLocationAndRotation(At+Angle.RotateVector({-6,0,6}),Angle);
+    Grip->SetRelativeLocationAndRotation(At,Angle);
+    const bool Visible=InScene() || Phase==EPHDrill::Restraining || Phase==EPHDrill::Ready;
+    Slide->SetVisibility(Visible && Phase!=EPHDrill::Debrief);
+    Grip->SetVisibility(Slide->IsVisible());
 }
 
 const TCHAR* FPHIntervention::Objective() const
@@ -132,7 +165,7 @@ const TCHAR* FPHIntervention::Objective() const
 void FPHIntervention::Refresh()
 {
     if (!Lead.IsValid() || !Threat.IsValid()) return;
-    Lead->bAvailable=Phase!=EPHDrill::Ready && Phase!=EPHDrill::Restraining;
+    Lead->bAvailable=!InScene() && Phase!=EPHDrill::Ready && Phase!=EPHDrill::Restraining;
     Threat->bAvailable=Phase==EPHDrill::Waiting || Phase==EPHDrill::Ready;
     Lead->Prompt=FText::FromString(Phase==EPHDrill::Safe ? TEXT("Replay drill") :
         Phase==EPHDrill::Handoff ? TEXT("Confirm handoff") : TEXT("Signal Leela"));
@@ -143,6 +176,8 @@ void FPHIntervention::Refresh()
 void FPHIntervention::Reset()
 {
     Phase=EPHDrill::Waiting;
+    Selected=EPHDecision::None;
+    Outcome=EPHResult::Pending;
     Elapsed=0;
     if (Lead.IsValid()) Lead->bUsed=false;
     if (Threat.IsValid()) Threat->bUsed=false;
@@ -185,6 +220,18 @@ bool FPHIntervention::Use(UPHInteractable* Target,FString& Notice)
 void FPHIntervention::Update(float Seconds,FVector Player)
 {
     if (Phase==EPHDrill::Ready && (Player.X<2180 || Player.Y<160)) Reset();
+    if (Phase==EPHDrill::Surrender || Phase==EPHDrill::Cutaway)
+    {
+        Elapsed+=Seconds;
+        const bool Talk=Phase==EPHDrill::Surrender;
+        if (Talk) Pose(FMath::Min(1.,double(Elapsed)/4.2));
+        if (Elapsed>=(Talk ? 4.2f : 1.4f))
+        {
+            Phase=EPHDrill::Debrief;
+            Refresh();
+        }
+        return;
+    }
     if (Phase!=EPHDrill::Restraining) return;
     Elapsed+=Seconds;
     if (Progress()<1) Pose(Progress());

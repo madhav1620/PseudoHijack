@@ -137,6 +137,7 @@ bool UPHInventory::Apply(UPHInteractable* Target)
 
 void UPHInventory::Toggle()
 {
+    if (CastChecked<APHCharacter>(GetOwner())->Drill().InScene()) return;
     if (CastChecked<APHCharacter>(GetOwner())->Mission.Active()) return;
     if (!CastChecked<APHCharacter>(GetOwner())->InTaraView()) bOpen=!bOpen;
 }

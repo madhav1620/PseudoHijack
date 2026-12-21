@@ -120,6 +120,96 @@ void RunPHInterventionTest(UWorld* World)
         case 27: Use(TEXT("Drill.Leela")); break;
         case 28:
             Check(TEXT("Replay"),Drill.Stage()==EPHDrill::Waiting && !Drill.Restrained());
+            Go(2320,450,0);
+            Key(EKeys::Q,true);
+            break;
+        case 29:
+        {
+            Check(TEXT("Cover"),Pawn->InCover() && Pawn->IsCrouched() && Drill.Stage()==EPHDrill::Choosing &&
+                Drill.WeaponVisible() && !Focus && World->LineTraceTestByChannel({2358,450,105},{2592,553,149},
+                    ECC_Visibility,FCollisionQueryParams(NAME_None,false,Pawn)));
+            int Mask=0;
+            bool Valid=true;
+            for (int I=0; I<8; ++I)
+            {
+                const auto S=Drill.Support();
+                Mask|=1<<((S.Leela?4:0)+(S.Meera?2:0)+(S.Listened?1:0));
+                const auto Talk=S.Resolve(EPHDecision::Talk), Physical=S.Resolve(EPHDecision::Intervene);
+                Valid &= Talk==((S.Meera || S.Listened) ? EPHResult::BothAlive : EPHResult::HostageLost);
+                Valid &= Physical==(S.Leela ? EPHResult::BothAlive : EPHResult::FaizLost);
+                Drill.CycleSupport();
+            }
+            Check(TEXT("AllSupportSets"),Mask==255 && Valid);
+            Shot(TEXT("Standoff"));
+            Key(EKeys::One,true);
+            break;
+        }
+        case 30:
+            Check(TEXT("Preview"),Drill.Choice()==EPHDecision::Talk && Drill.Result()==EPHResult::Pending);
+            Key(EKeys::Gamepad_FaceButton_Left,true);
+            break;
+        case 31:
+            Check(TEXT("Surrender"),Drill.Stage()==EPHDrill::Surrender && Pawn->InCover());
+            Key(EKeys::Two,true);
+            break;
+        case 32: Key(EKeys::Q,true); break;
+        case 35:
+            Check(TEXT("NoOverride"),Drill.Choice()==EPHDecision::Talk && !Drill.Restrained() && Pawn->InCover());
+            Shot(TEXT("Surrender"));
+            break;
+        case 44:
+            Check(TEXT("TalkFinish"),Drill.Stage()==EPHDrill::Debrief && Drill.Restrained() &&
+                Drill.Result()==EPHResult::BothAlive);
+            Shot(TEXT("Restrained"));
+            Key(EKeys::E,true);
+            break;
+        case 45:
+            Check(TEXT("ExitCover"),!Pawn->InCover() && !Pawn->IsCrouched() && Drill.Stage()==EPHDrill::Handoff);
+            Lead();
+            break;
+        case 46: Use(TEXT("Drill.Leela")); break;
+        case 47: Check(TEXT("SharedHandoff"),Drill.Stage()==EPHDrill::Safe); break;
+        case 48: Use(TEXT("Drill.Leela")); Stage=90; break;
+        case 90: Check(TEXT("ReplayTalk"),Drill.Stage()==EPHDrill::Waiting); Go(2320,450,0); break;
+        case 91: Key(EKeys::Gamepad_LeftTrigger,true); Stage=49; break;
+        case 49: Check(TEXT("PadCover"),Drill.Stage()==EPHDrill::Choosing); Key(EKeys::SpaceBar,true); break;
+        case 50: Key(EKeys::Gamepad_RightTrigger,true); break;
+        case 51:
+            Check(TEXT("FatalPreview"),!Drill.Support().Leela && Drill.Choice()==EPHDecision::Intervene &&
+                Drill.Result()==EPHResult::Pending);
+            Shot(TEXT("Risk"));
+            Key(EKeys::E,true);
+            break;
+        case 55:
+            Check(TEXT("FaizLost"),Drill.Stage()==EPHDrill::Debrief && Drill.Result()==EPHResult::FaizLost && !Drill.Restrained());
+            Key(EKeys::E,true);
+            break;
+        case 56: Key(EKeys::Q,true); break;
+        case 57: Check(TEXT("ReplayLoss"),Drill.Stage()==EPHDrill::Choosing); Key(EKeys::SpaceBar,true); Stage=92; break;
+        case 92: Stage=58; break;
+        case 58: Key(EKeys::Gamepad_FaceButton_Bottom,true); Stage=93; break;
+        case 93: Stage=59; break;
+        case 59: Key(EKeys::SpaceBar,true); break;
+        case 60:
+            Check(TEXT("NoEscape"),!Drill.Support().Leela && !Drill.Support().Meera && !Drill.Support().Listened);
+            Key(EKeys::Gamepad_DPad_Down,true);
+            break;
+        case 61: Key(EKeys::E,true); break;
+        case 65:
+            Check(TEXT("HostageLost"),Drill.Result()==EPHResult::HostageLost && !Drill.Restrained());
+            Key(EKeys::E,true);
+            break;
+        case 66: Key(EKeys::Q,true); break;
+        case 67: Key(EKeys::Two,true); break;
+        case 68: Key(EKeys::E,true); break;
+        case 69:
+            Check(TEXT("SupportedAction"),Drill.Stage()==EPHDrill::Ready && !Pawn->InCover());
+            Threat();
+            break;
+        case 70: Use(TEXT("Drill.Faiz")); break;
+        case 77:
+            Check(TEXT("PhysicalFinish"),Drill.Stage()==EPHDrill::Handoff && Drill.Restrained() &&
+                Drill.Result()==EPHResult::BothAlive && Story->GetSnapshot().Revision==1 && Kit.Held.IsEmpty());
             UE_LOG(LogTemp,Display,TEXT("PHInterventionTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
             break;
