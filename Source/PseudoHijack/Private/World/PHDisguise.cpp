@@ -23,8 +23,9 @@ bool APHCharacter::UseStation(UPHInteractable* Station)
             Inventory->Notify(TEXT("Return the apron to Leela first"));
             return false;
         }
-        Outfit.Change(!bIsCrouched);
-        Inventory->Notify(!bIsCrouched ? TEXT("4D saw you change and is watching you") :
+        const bool Seen=TravellerCanSee();
+        Outfit.Change(Seen);
+        Inventory->Notify(Seen ? TEXT("4D saw you change and is watching you") :
             Outfit.Recognises(EPHWitness::Traveller) ? TEXT("4D still recognises you") :
             TEXT("4D lost the dark shirt. Tara and Leela know your face."));
         Station->Prompt = FText::FromString(Outfit.bTee ? TEXT("Put on overshirt") : TEXT("Stow overshirt"));

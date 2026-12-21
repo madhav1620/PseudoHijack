@@ -332,6 +332,13 @@ void APHAisleHUD::DrawHUD()
     const TCHAR* LaneName = P.Y < 100 ? TEXT("LEFT AISLE") : P.Y > 350 ? TEXT("RIGHT AISLE") : TEXT("CROSSING");
     DrawRect(Ink,1166*Scale,94*Scale,234*Scale,42*Scale);
     Label(PublicCross ? TEXT("CROSSOVER OPEN") : LaneName,1190,104,1.03f,PublicCross ? Mint : Gold);
+    const auto& Watch=Player->TravellerSense;
+    if (Watch.Suspicion>0)
+    {
+        DrawRect(Ink,1130*Scale,142*Scale,270*Scale,42*Scale);
+        Label(FString::Printf(TEXT("4D   /   %s"),Watch.Label()),1144,152,1.f,Gold);
+        DrawRect(Gold,1130*Scale,181*Scale,270*Watch.Suspicion*Scale,3*Scale);
+    }
     const auto& Drill=Player->Drill();
     const bool Nearby=P.X>1950 && P.Y>130;
     DrawRect(Ink,40*Scale,311*Scale,374*Scale,(Nearby ? 74 : 43)*Scale);

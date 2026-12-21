@@ -76,7 +76,9 @@ void APHCharacter::Animate(float Dt)
     Lean = Ease(Lean,bIsCrouched ? 1.f : 0.f,.2f);
     CoverAlpha = Ease(CoverAlpha,bCover ? 1.f : 0.f,.18f);
     MoveAlpha = Ease(MoveAlpha,FMath::Clamp(Speed/38.f,0.f,1.f),.13f);
-    RunAlpha = Ease(RunAlpha,FMath::SmoothStep(165.f,325.f,Speed),.15f);
+    // Match the longer running stride to acceleration instead of reaching full
+    // extension at walking cadence. Phase stays continuous through both gaits.
+    RunAlpha = Ease(RunAlpha,FMath::Clamp((Speed-WalkSpeed)/(SprintSpeed-WalkSpeed),0.f,1.f),.13f);
     const float Length = FMath::Lerp(FMath::Lerp(WalkLength,JogLength,RunAlpha),LowLength,Lean);
     Stride = FMath::Frac(Stride+Dt*Speed/Length);
     Boom->TargetOffset.Z = 52-10*Lean-50*Tuck;

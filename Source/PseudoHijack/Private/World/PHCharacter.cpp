@@ -1,4 +1,6 @@
 #include "World/PHCharacter.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Components/AudioComponent.h"
 #include "World/PHInteractable.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "Engine/GameInstance.h"
@@ -28,7 +30,7 @@ APHCharacter::APHCharacter()
     auto* Movement = GetCharacterMovement();
     Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
     Movement->SetCrouchedHalfHeight(60);
-    Movement->MaxWalkSpeed = 158;
+    Movement->MaxWalkSpeed = WalkSpeed;
     Movement->MaxWalkSpeedCrouched = 86;
     Movement->MaxStepHeight = 22;
     Movement->bOrientRotationToMovement = true;
@@ -219,7 +221,7 @@ void APHCharacter::Stick(const FInputActionValue& Value)
 void APHCharacter::Run(const FInputActionValue& Value)
 {
     bRun = Value.Get<bool>();
-    GetCharacterMovement()->MaxWalkSpeed = bRun ? 360 : 158;
+    GetCharacterMovement()->MaxWalkSpeed = bRun ? SprintSpeed : WalkSpeed;
 }
 
 void APHCharacter::Duck()
@@ -380,10 +382,35 @@ void APHCharacter::UpdateGesture(float Dt)
     if (Gesture.Age>=Gesture.Contact+.32f) Gesture={};
 }
 
+namespace
+{
+    const FVector TravellerEye(520,103,144), TravellerFacing(0,-1,0);
+}
+
+bool APHCharacter::TravellerCanSee() const
+{
+    const FVector Chest=GetActorLocation()+FVector(0,0,37);
+    return !bIsCrouched && FPHPerception::InView(TravellerEye,TravellerFacing,Chest) &&
+        FPHPerception::Clear(GetWorld(),this,TravellerEye,Chest);
+}
+
+void APHCharacter::Observe(FPHPerception& Sense,float Dt,FVector Eye,FVector Direction,bool CanSee) const
+{
+    const FVector Chest=GetActorLocation()+FVector(0,0,37);
+    const bool Seen=CanSee && FPHPerception::InView(Eye,Direction,Chest) &&
+        FPHPerception::Clear(GetWorld(),this,Eye,Chest);
+    const FVector Feet=GetActorLocation()-FVector(0,0,78);
+    const bool Heard=bLoudStep && FVector::DistSquared(Eye,Feet)<FMath::Square(490.) &&
+        FPHPerception::Clear(GetWorld(),this,Eye,Feet);
+    Sense.Update(Dt,Seen,Heard,Outfit,GetVelocity().Size2D()>WalkSpeed+30);
+}
+
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
     if (Mission.Active()) Mission.Tick(Dt);
+    else Observe(TravellerSense,Dt,TravellerEye,TravellerFacing,!bIsCrouched);
+    bLoudStep=false;
     Intervention.Update(Dt,GetActorLocation());
     UpdateGesture(Dt);
     if (Outfit.UpdateRoute(GetActorLocation()))
@@ -412,5 +439,26 @@ void APHCharacter::Tick(float Dt)
             UnCrouch();
         }
     }
+    const float LastStride=Stride;
     Animate(Dt);
+    if (GetVelocity().Size2D()>WalkSpeed+30 && GetCharacterMovement()->IsMovingOnGround() &&
+        !bIsCrouched && (Stride<LastStride || (LastStride<.5f && Stride>=.5f)))
+    {
+        // A carpet impact and its perception stimulus share the same stride event.
+        bLoudStep=true;
+        auto* Impact=NewObject<USoundWaveProcedural>();
+        Impact->SetSampleRate(24000);
+        Impact->NumChannels=1;
+        Impact->Duration=.105f;
+        TArray<int16> Samples;
+        Samples.Reserve(2400);
+        FRandomStream Noise(54);
+        for (int I=0; I<2400; ++I)
+        {
+            const float T=I/24000.f;
+            Samples.Add(int16(4200*FMath::Exp(-52*T)*(FMath::Sin(720*T)+.16f*(Noise.FRand()-.5f))));
+        }
+        Impact->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()),Samples.Num()*sizeof(int16));
+        if (auto* Audio=UGameplayStatics::SpawnSound2D(this,Impact)) Audio->FadeOut(.1f,0.f);
+    }
 }

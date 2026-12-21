@@ -59,9 +59,39 @@ void RunPHRowTest(UWorld* World)
         case 1:
             if (M.Beat==EPHBeat::Intro && World->GetTimeSeconds()<13) { --Stage; break; }
             Check(TEXT("Start"),M.Beat==EPHBeat::Approach);
+            {
+                const FVector Eye(1260,340,159), Front(0,-1,0);
+                Check(TEXT("Cone"),FPHPerception::InView(Eye,Front,{1250,-18,129}) &&
+                    !FPHPerception::InView(Eye,Front,{1260,466,129}) &&
+                    !FPHPerception::InView(Eye,Front,{1260,-400,129}));
+                Check(TEXT("SolidSeat"),!FPHPerception::Clear(World,Pawn,{660,130,100},{540,130,100}) &&
+                    !FPHPerception::Clear(World,Pawn,{660,130,115},{540,130,14}) &&
+                    FPHPerception::Clear(World,Pawn,{660,-18,100},{540,-18,100}));
+                FPHPerception Watch;
+                FPHDisguise Shirt;
+                for (int I=0; I<5; ++I) Watch.Update(.1f,false,true,Shirt,true);
+                Check(TEXT("SoundOnly"),Watch.Notice==EPHNotice::Heard && Watch.Suspicion<=.48f && !Watch.bKnown);
+                Watch.Update(1.f,false,false,Shirt,false);
+                Check(TEXT("Quiet"),Watch.Notice==EPHNotice::Calm);
+                Watch.Update(.31f,true,false,Shirt,false);
+                Check(TEXT("Suspicious"),Watch.Notice==EPHNotice::Suspicious);
+                Watch.Update(.2f,false,false,Shirt,false);
+                Check(TEXT("Decays"),Watch.Notice==EPHNotice::Fading);
+                Watch.Update(1.f,false,false,Shirt,false);
+                Shirt.Change(false);
+                Watch.Update(.2f,true,false,Shirt,false);
+                FPHPerception Fresh;
+                Fresh.Update(.2f,true,false,Shirt,false);
+                Check(TEXT("RecognisesAfterChange"),Watch.bKnown && Watch.Suspicion>Fresh.Suspicion*1.5f);
+                Watch.Update(7.f,false,false,Shirt,false);
+                Check(TEXT("Forgets"),!Watch.bKnown && Watch.Notice==EPHNotice::Calm);
+                Shirt.VisitLeela();
+                Watch.Update(.2f,true,false,Shirt,false);
+                Check(TEXT("EscortCue"),Watch.Suspicion<Fresh.Suspicion);
+            }
             Go(1250,-18);
             break;
-        case 2: Check(TEXT("Sight"),M.Exposure>0); break;
+        case 2: Check(TEXT("Sight"),M.FaizSense.Suspicion>0); break;
         case 3:
             Check(TEXT("Retry"),M.Retries==1 && Pawn->GetActorLocation().X>1300 && Story->GetSnapshot().Revision==1);
             if (Rear) Go(2015,-18);

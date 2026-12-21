@@ -29,11 +29,13 @@ class APHCharacter : public ACharacter
     GENERATED_BODY()
 public:
     APHCharacter();
+    static constexpr float WalkSpeed=195.f, SprintSpeed=555.f;
     virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const FPHDisguise& Clothes() const { return Outfit; }
     FPHRowEight Mission;
+    FPHPerception TravellerSense;
     FPHIntervention& Drill() { return Intervention; }
     bool NearCart() const;
     UPHInteractable* InteractionTarget() const;
@@ -79,6 +81,9 @@ private:
     void CommitInteraction(UPHInteractable* Target);
     FPHGesture Gesture;
     void Animate(float Dt);
+    bool bLoudStep=false;
+    void Observe(FPHPerception& Sense,float Dt,FVector Eye,FVector Direction,bool CanSee) const;
+    bool TravellerCanSee() const;
     void CreateBody();
     UPROPERTY() TObjectPtr<UInputMappingContext> Controls;
     friend struct FPHLocomotionProxy;

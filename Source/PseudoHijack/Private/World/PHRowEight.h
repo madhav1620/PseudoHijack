@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Story/PHStory.h"
+#include "World/PHPerception.h"
 
 class APHCharacter;
 class UPHNarrativeSubsystem;
@@ -30,7 +31,8 @@ struct FPHRowEight
     EPHBeat Beat=EPHBeat::Intro;
     EPHPath Route=EPHPath::None;
     FPHStorySnapshot Record;
-    float Remaining=0,Window=0,Exposure=0;
+    float Remaining=0,Window=0;
+    FPHPerception FaizSense;
     bool bUntimed=false,bGroup=false,bRear=false;
     int32 Retries=0,Speaker=0;
 

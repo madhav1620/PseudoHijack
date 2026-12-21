@@ -98,12 +98,12 @@ void RunPHMovementTest(UWorld* World)
                     FMath::Abs(Body->GetRelativeLocation().Z+90)<1);
                 Capture(TEXT("Start31")); ++Stage; break;
             case 1: Walk(true); ++Stage; break;
-            case 2: Capture(TEXT("Walk44")); Check(TEXT("Walk"),Speed>95 && Speed<180); Key(Duck,true); ++Stage; break;
+            case 2: Capture(TEXT("Walk44")); Check(TEXT("Walk"),FMath::Abs(Speed-195)<3); Key(Duck,true); ++Stage; break;
             case 3: Check(TEXT("LowPose"),Height(TEXT("Head"))<110 && FMath::Abs(Body->GetRelativeLocation().Z+60)<1);
                 Check(TEXT("Crouch"),Pawn->IsCrouched() && Speed>20 && Speed<100); Key(Duck,false); ++Stage; break;
             case 4: Key(Duck,true); ++Stage; break;
             case 5: Key(Duck,false); Key(Sprint,true); ++Stage; break;
-            case 6: Capture(TEXT("Run44")); Check(TEXT("Run"),Speed>260 && Height(TEXT("Head"))<154); ++Stage; break;
+            case 6: Capture(TEXT("Run44")); Check(TEXT("Run"),FMath::Abs(Speed-555)<3 && Height(TEXT("Head"))<154); ++Stage; break;
             case 7:
                 if (!Pawn->NearCart() && Time<3) break;
                 Walk(false); Key(Sprint,false); Key(Cover,true); ++Stage; break;

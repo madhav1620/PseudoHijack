@@ -50,7 +50,8 @@ void FPHRowEight::ResetApproach()
     Pawn->SetActorLocationAndRotation(RowTenAnchor,FRotator(0,180,0));
     Pawn->GetController()->SetControlRotation(FRotator(-12,180,0));
     Route=EPHPath::None;
-    Exposure=Window=0;
+    FaizSense={};
+    Window=0;
     bGroup=bRear=bRight=false;
     Figures[WalkerA]->SetVisibility(false,true);
     Figures[WalkerB]->SetVisibility(false,true);
@@ -130,17 +131,15 @@ void FPHRowEight::Tick(float Dt)
     const bool Crossing=P.X<1520 && P.X>1180 && P.Y>98 && P.Y<350;
     const bool Left=P.X<1300 && P.X>1085 && P.Y<=98;
     const bool Hidden=Window>0 || (Left && (Pawn->IsCrouched() || bGroup));
-    const bool Visible=(Crossing || Left) && !Hidden &&
-        !Pawn->GetWorld()->LineTraceTestByChannel(Guard+FVector(0,0,159),P+FVector(0,0,37),
-            ECC_Visibility,FCollisionQueryParams(NAME_None,false,Pawn));
-    Exposure=Visible ? Exposure+Dt : FMath::Max(0.f,Exposure-Dt*2);
+    Pawn->Observe(FaizSense,Dt,Guard+FVector(0,0,159),Figures[Faiz]->GetForwardVector(),
+        (Crossing || Left) && !Hidden);
     if (P.Y<100 && bRight && Window>0 && bRear) Route=EPHPath::Rear;
     if (P.X<1230 && P.Y<98 && Route!=EPHPath::Rear && !bRight)
     {
         if (bGroup) Route=EPHPath::Group;
         else if (Pawn->IsCrouched()) Route=EPHPath::Low;
     }
-    if (Exposure>=.55f || (P.X<1120 && Route==EPHPath::None) ||
+    if (FaizSense.Notice==EPHNotice::Detected || (P.X<1120 && Route==EPHPath::None) ||
         (P.X<1190 && P.Y>100) || (P.X<1580 && P.Y<95 && bRight && Route!=EPHPath::Rear && Window<=0))
     {
         ++Retries;

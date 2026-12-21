@@ -51,12 +51,12 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Panel(W-318,34,282,90,Ink);
         Text(FString::Printf(TEXT("ROW  %02d     /     %s"),Row,P.Y<98 ? TEXT("LEFT") :
             P.Y>350 ? TEXT("RIGHT") : TEXT("CROSSING")),W-297,48,1.1f,Paper);
-        const FString Status=M.Exposure>0 ? TEXT("FAIZ IS WATCHING") : M.Window>0 ?
+        const FString Status=M.FaizSense.Suspicion>0 ? FString::Printf(TEXT("FAIZ  /  %s"),M.FaizSense.Label()) : M.Window>0 ?
             FString::Printf(TEXT("CLEAR     %.1f s"),M.Window) : M.bGroup ? TEXT("BLENDING") :
             Player->IsCrouched() ? TEXT("LOW PROFILE") : TEXT("EXPOSED");
-        Text(Status,W-297,83,1.1f,M.Exposure>0 ? Red : Mint);
-        if (M.Exposure>0) Panel(W-318,120,282*FMath::Min(1.f,M.Exposure/.55f),4,Red);
-        if (M.Window>0) Panel(W-318,120,282*M.Window/12,4,Mint);
+        Text(Status,W-297,83,1.1f,M.FaizSense.Suspicion>0 ? Red : Mint);
+        if (M.FaizSense.Suspicion>0) Panel(W-318,120,282*M.FaizSense.Suspicion,4,Red);
+        else if (M.Window>0) Panel(W-318,120,282*M.Window/12,4,Mint);
 
         // Top-down cabin strip. Fixed numbered rows, no omniscient enemy markers.
         Panel(36,139,188,366,Ink);
