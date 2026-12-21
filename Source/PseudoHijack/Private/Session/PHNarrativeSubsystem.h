@@ -21,6 +21,12 @@ public:
     EPHCommit RecordAccounts(FGuid Instance);
     EPHCommit CommitDecision(FGuid Instance,const FPHDecisionRecord& Decision);
     void ReplayPrototype();
+    int32 RecapCount() const { return CompletedPrototypes.Num()+1; }
+    const FPHStorySnapshot& Recap(int32 Index) const
+    {
+        const int32 Previous=CompletedPrototypes.Num()-Index;
+        return CompletedPrototypes.IsValidIndex(Previous) ? CompletedPrototypes[Previous] : Story.Read();
+    }
     virtual void Deinitialize() override;
 
     UFUNCTION(BlueprintPure, Category="Story")

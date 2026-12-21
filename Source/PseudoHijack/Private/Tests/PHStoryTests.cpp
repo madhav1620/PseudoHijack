@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "Story/PHInvestigation.h"
+#include "Story/PHChapterMap.h"
 #include "World/PHCharacter.h"
 #include "World/PHPlayerController.h"
 
@@ -112,6 +113,22 @@ bool FPHOutcomesTest::RunTest(const FString& Parameters)
                 return false;
             }
             if (I==0) Run.RecordAccounts(Instance);
+            FPHChapterMap Map;
+            Map.Show(Run.Read(),4);
+            const int32 ExpectedChapter[]={1,2,2,3,3,4,4};
+            const int32 ExpectedSteps[]={3,2,3,2,4,2,4};
+            if (Map.Chapter!=ExpectedChapter[I] || Map.Steps.Num()!=ExpectedSteps[I] ||
+                (Map.Steps.Last().Stage==TEXT("ENDING"))!=(I==6))
+            {
+                AddError(FString::Printf(TEXT("Early or missing route details after %s"),*D.Id.ToString()));
+                return false;
+            }
+            for (const auto& Step : Map.Steps)
+                if (Step.Slot<0 || Step.Slot>=Step.Count || Step.Visited.IsEmpty())
+                {
+                    AddError(TEXT("Invalid route selection"));
+                    return false;
+                }
             const auto& Clues=Run.Read().Evidence;
             auto HasClue=[&](FName Id)
             {

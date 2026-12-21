@@ -361,6 +361,25 @@ void RunPHRowTest(UWorld* World)
         case 135:
             Check(TEXT("ReadOnly"),!M.Review.Active() && M.Beat==EPHBeat::Report &&
                 Story->GetSnapshot().Revision==3 && Story->GetSnapshot().Evidence.Num()==4);
+            Key(EKeys::Gamepad_FaceButton_Top,true);
+            break;
+        case 136:
+            Check(TEXT("Map"),M.Map.Chapter==1 && M.Map.Reached==1 && M.Map.Steps.Num()==4 &&
+                M.Map.Steps[1].Visited==M.RouteName() && M.Map.Steps[2].Slot==(Silent ? 2 : Leading ? 1 : 0) &&
+                M.Map.Steps[3].Slot==(Leading ? 1 : 0) && M.Map.Summary.Contains(TEXT("raincoat"))==Leading);
+            Shot(TEXT("RouteMap"));
+            Key(EKeys::Two,true);
+            break;
+        case 137:
+            Check(TEXT("NoFutureChapter"),M.Map.Chapter==1);
+            Key(EKeys::R,true);
+            break;
+        case 138:
+            Check(TEXT("ReplayGuard"),M.Map.Active() && Story->GetSnapshot().Revision==3);
+            Key(EKeys::Q,true);
+            break;
+        case 139:
+            Check(TEXT("MapReturn"),!M.Map.Active() && M.Beat==EPHBeat::Report);
             if (Timed)
             {
                 // Exercise E off the campaign path using a real A through D history.
@@ -441,6 +460,25 @@ void RunPHRowTest(UWorld* World)
             break;
         case 142:
             Check(TEXT("BackToReport"),!M.Review.Active() && M.Record.Revision==Story->GetSnapshot().Revision);
+            Key(EKeys::T,true);
+            break;
+        case 143:
+            Check(TEXT("ChapterThree"),M.Map.Chapter==3 && M.Map.Steps.Num()==4 &&
+                M.Map.Steps[2].Slot==(Silent ? 2 : Leading ? 1 : 0));
+            Shot(TEXT("ChapterThree"));
+            Key(EKeys::One,true);
+            break;
+        case 144:
+            Check(TEXT("EarlierChapter"),M.Map.Chapter==2 && M.Map.Steps.Num()==3 &&
+                M.Map.Steps[0].Slot==(Leading || Silent ? 1 : 0));
+            Key(EKeys::Gamepad_RightTrigger,true);
+            break;
+        case 145:
+            Check(TEXT("ReturnToThree"),M.Map.Chapter==3);
+            Key(EKeys::Gamepad_LeftTrigger,true);
+            break;
+        case 146:
+            Check(TEXT("Unchanged"),!M.Map.Active() && Story->GetSnapshot().Decisions.Num()==5);
             Stage=28;
             break;
         case 28:

@@ -27,4 +27,5 @@ public:
     void DrawStandoff(class APHCharacter* Player);
     void DrawMission(class APHCharacter* Player);
     void DrawInvestigation(class APHCharacter* Player);
+    void DrawChapterMap(class APHCharacter* Player);
 };

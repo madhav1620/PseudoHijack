@@ -111,6 +111,28 @@ void RunPHWalkthrough(UWorld* World)
             if (!Check(TEXT("FieldNotes"),M.Beat==EPHBeat::Report && M.Record.Revision==3 && M.Record.Decisions.Num()==1 && M.Record.Evidence.Num()==4 &&
                 M.Record.Question==(Blend ? EPHQuestion::Lead : EPHQuestion::Open))) return;
             if (!Rear) { Press(Blend ? EKeys::R : EKeys::F2); return; }
+            Press(EKeys::T); break;
+        case 16:
+            if (Check(TEXT("ThreeRuns"),M.Map.RunCount==3 && M.Map.Chapter==1 && M.Map.Run==0))
+                Press(EKeys::E);
+            break;
+        case 17:
+            if (Check(TEXT("PriorLead"),M.Map.Run==1 && M.Map.Summary.Contains(TEXT("raincoat")) &&
+                M.Record.Question==EPHQuestion::Open && Session->GetSnapshot().RunId==PreviousRun))
+                Press(EKeys::Gamepad_FaceButton_Left);
+            break;
+        case 18:
+            if (Check(TEXT("PriorLow"),M.Map.Run==2 && M.Map.Steps.Num()==4 &&
+                M.Map.Steps[1].Visited==TEXT("Low approach") && Session->Recap(2).Decisions[0].Challenges==1))
+                Press(EKeys::E);
+            break;
+        case 19:
+            if (Check(TEXT("CurrentRear"),M.Map.Run==0 && M.Map.Steps.Num()==4 &&
+                M.Map.Steps[1].Visited==TEXT("Rear diversion"))) Press(EKeys::Gamepad_LeftTrigger);
+            break;
+        case 20:
+            if (!Check(TEXT("RecapClosed"),!M.Map.Active() && M.Record.RunId==PreviousRun &&
+                M.Record.Revision==3 && M.Record.Evidence.Num()==4)) return;
             UE_LOG(LogTemp,Display,TEXT("PHWalkthrough: PASS"));
             FPlatformMisc::RequestExitWithStatus(false,0);
             Next(); break;

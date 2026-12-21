@@ -137,13 +137,14 @@ void APHCharacter::RestartMission()
         Intervention.BeginScene();
         return;
     }
-    if (!Mission.Active() || Mission.Beat!=EPHBeat::Report || Mission.Review.Active()) return;
+    if (!Mission.Active() || Mission.Beat!=EPHBeat::Report || Mission.Review.Active() || Mission.Map.Active()) return;
     GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->ReplayPrototype();
     UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
 }
 
 void APHCharacter::SwitchMode()
 {
+    if (Mission.Map.Active() || Mission.Review.Active()) return;
     if (Intervention.InScene() && Intervention.Stage()!=EPHDrill::Choosing &&
         Intervention.Stage()!=EPHDrill::Debrief) return;
     if (Mission.Active() && Mission.Beat!=EPHBeat::Intro && Mission.Beat!=EPHBeat::Report) return;
@@ -191,7 +192,8 @@ void APHCharacter::SwapShoulder()
 
 void APHCharacter::ToggleTara()
 {
-    if (!Mission.Active()) SetTaraView(!bTaraView);
+    if (Mission.Active()) Mission.ToggleMap();
+    else SetTaraView(!bTaraView);
 }
 
 bool APHCharacter::SetTaraView(bool bEnabled)
@@ -289,6 +291,7 @@ void APHCharacter::StartRehearsal()
 
 void APHCharacter::Cover()
 {
+    if (Mission.Map.Active()) { Mission.Map.Close(); return; }
     if (Mission.Review.Active()) { Mission.Review.Close(); return; }
     if (Intervention.InScene())
     {

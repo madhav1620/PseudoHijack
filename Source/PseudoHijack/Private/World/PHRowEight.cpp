@@ -299,8 +299,22 @@ void FPHRowEight::Tick(float Dt)
     }
 }
 
+void FPHRowEight::ToggleMap()
+{
+    if (Beat!=EPHBeat::Report || Review.Active()) return;
+    if (Map.Active()) { Map.Close(); return; }
+    Map.RunCount=Story->RecapCount();
+    Map.Show(Story->Recap(0));
+}
+
 void FPHRowEight::Use()
 {
+    if (Map.Active())
+    {
+        Map.Run=(Map.Run+1)%Map.RunCount;
+        Map.Show(Story->Recap(Map.Run),Map.Chapter);
+        return;
+    }
     if (Beat==EPHBeat::Report)
     {
         Review.Inspect(Record);
@@ -350,6 +364,11 @@ void FPHRowEight::Use()
 
 void FPHRowEight::Answer(int32 Index)
 {
+    if (Map.Active())
+    {
+        Map.Show(Story->Recap(Map.Run),Map.Chapter+(Index==0 ? -1 : 1));
+        return;
+    }
     if (Beat==EPHBeat::Report)
     {
         Review.Step(Record,Index==0 ? -1 : 1);

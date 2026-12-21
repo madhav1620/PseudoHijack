@@ -21,6 +21,11 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         GetTextSize(Line,Width,Height,GEngine->GetMediumFont(),Size);
         DrawText(Line,Color,(X-(Center ? Width*.5f : 0))*S,Y*S,GEngine->GetMediumFont(),Size*S);
     };
+    if (M.Map.Active())
+    {
+        DrawChapterMap(Player);
+        return;
+    }
     if (M.Beat==EPHBeat::Report && M.Review.Active())
     {
         DrawInvestigation(Player);
@@ -44,8 +49,9 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(M.Record.Relationships.FindRef(TEXT("Witnesses"))==TEXT("Independent") ?
             TEXT("Sources    /    Three separate accounts") :
             TEXT("Sources    /    Arjun supplied the wording before the three accounts"),X+42,Y+425,1.f,Paper);
-        Text(TEXT("E / X    Review evidence"),X+42,Y+474,1.18f,Mint);
-        Text(TEXT("R / Menu    New run         F2 / View    Training cabin"),X+425,Y+474,1.06f,Paper);
+        Text(TEXT("E / X    Evidence"),X+42,Y+474,1.14f,Mint);
+        Text(TEXT("T / Y    Chapter map"),X+261,Y+474,1.14f,Gold);
+        Text(TEXT("R / Menu    New run         F2 / View    Training cabin"),X+525,Y+474,1.02f,Paper);
         return;
     }
 

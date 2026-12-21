@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Story/PHStory.h"
 #include "Story/PHInvestigation.h"
+#include "Story/PHChapterMap.h"
 #include "Dialogue/PHTimedChoice.h"
 #include "World/PHPerception.h"
 #include "World/PHGuard.h"
@@ -19,6 +20,7 @@ struct FPHRowEight
     void Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* Session);
     void Tick(float Dt);
     void Use();
+    void ToggleMap();
     void Answer(int32 Index);
     void ToggleTime();
     void EndConversation();
@@ -36,6 +38,7 @@ struct FPHRowEight
     EPHPath Route=EPHPath::None;
     FPHStorySnapshot Record;
     FPHInvestigation Review;
+    FPHChapterMap Map;
     FString TaraCaption;
     FPHTimedChoice Prompt;
     float Window=0;
