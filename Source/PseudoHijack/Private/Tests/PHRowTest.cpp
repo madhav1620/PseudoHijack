@@ -28,6 +28,7 @@ void RunPHRowTest(UWorld* World)
     const bool Blend=FParse::Param(FCommandLine::Get(),TEXT("PHBlend"));
     const bool Leading=FParse::Param(FCommandLine::Get(),TEXT("PHLead"));
     const bool Silent=FParse::Param(FCommandLine::Get(),TEXT("PHSilent"));
+    const bool Timed=FParse::Param(FCommandLine::Get(),TEXT("PHTimedChoices"));
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
         [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f,Tasks=0]() mutable
@@ -280,8 +281,15 @@ void RunPHRowTest(UWorld* World)
             Shot(TEXT("Approach"));
             Key(EKeys::E,true);
             break;
-        case 12: Check(TEXT("Prompt"),M.Beat==EPHBeat::Question); Key(EKeys::SpaceBar,true); break;
-        case 13: Check(TEXT("Untimed"),M.bUntimed && M.Remaining>10); Shot(TEXT("Question")); break;
+        case 12:
+            Check(TEXT("Prompt"),M.Beat==EPHBeat::Question && M.Prompt.Id==TEXT("A"));
+            Shot(TEXT("Countdown"));
+            Key(EKeys::SpaceBar,true);
+            break;
+        case 13:
+            Check(TEXT("Untimed"),M.Prompt.bPaused && M.Prompt.Remaining>10);
+            Shot(TEXT("Question"));
+            break;
         case 14:
             if (Silent) Key(EKeys::SpaceBar,true);
             else Key(Leading ? EKeys::Two : EKeys::Gamepad_DPad_Down,true);
@@ -322,6 +330,74 @@ void RunPHRowTest(UWorld* World)
             if (Catch || Spill) Check(TEXT("RouteRecorded"),M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill));
             Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
         case 22:
+            if (Timed)
+            {
+                // Exercise E off the campaign path using a real A through D history.
+                auto Add=[&](FName Id,FName Option)
+                {
+                    FPHDecisionRecord D;
+                    D.Id=Id;
+                    D.Option=Option;
+                    Check(TEXT("Fixture"),Story->CommitDecision(M.Record.SceneInstance,D)==EPHCommit::Applied);
+                };
+                Add(TEXT("B"),Leading || Silent ? TEXT("Photo") : TEXT("Aid"));
+                Add(TEXT("C"),TEXT("Public"));
+                Add(TEXT("D"),TEXT("Recover"));
+                M.Record=Story->GetSnapshot();
+                Check(TEXT("StartE"),M.Prompt.Begin(M.Record,TEXT("E")));
+                M.Beat=EPHBeat::Question;
+                Check(TEXT("Warning"),M.Prompt.bWarning==(Leading || Silent));
+                if (M.Prompt.bWarning) Key(EKeys::One,true);
+                Shot(TEXT("FaizStart"));
+                break;
+            }
+            Stage=28;
+            break;
+        case 23:
+            if (Leading || Silent)
+            {
+                Check(TEXT("BeforeTimer"),M.Prompt.Remaining==12 && M.Record.Decisions.Num()==4);
+                Key(EKeys::Gamepad_FaceButton_Left,true);
+            }
+            break;
+        case 24:
+            Check(TEXT("CountdownE"),!M.Prompt.bWarning && M.Prompt.Remaining<12);
+            Shot(TEXT("FaizTimer"));
+            Key(EKeys::Gamepad_FaceButton_Bottom,true);
+            break;
+        case 25:
+        {
+            const double Left=M.Prompt.Remaining;
+            Check(TEXT("AssistE"),M.Prompt.bPaused && !M.Prompt.Advance(30) && M.Prompt.Remaining==Left);
+            // Controller A and Space share a Started action. Release it for a frame first.
+            Stage=125;
+            break;
+        }
+        case 125:
+            Key(Silent ? EKeys::SpaceBar : Leading ? EKeys::Gamepad_RightTrigger : EKeys::One,true);
+            Wait=0;
+            Stage=26;
+            break;
+        case 26:
+            if (Silent && Wait==0) Check(TEXT("ResumeE"),!M.Prompt.bPaused);
+            if (Silent && M.Beat==EPHBeat::Question && ++Wait<35) { --Stage; break; }
+            Check(TEXT("OutcomeE"),M.Beat==EPHBeat::Report && M.Record.Decisions.Num()==5 &&
+                M.Record.Option(TEXT("E"))==(Leading ? TEXT("Interrupt") : TEXT("Listen")) &&
+                M.Record.Decisions[4].bTimedOut==Silent && M.Record.Decisions[0].bTimedOut==Silent);
+            Shot(TEXT("History"));
+            Key(EKeys::Two,true);
+            break;
+        case 27:
+        {
+            FPHStory Reload;
+            Check(TEXT("HistoryE"),Story->GetSnapshot().Decisions.Num()==5 && Reload.Restore(M.Record) &&
+                FPHTimedChoice::History(Reload.Read(),TEXT("E"))==(Silent ? TEXT("TIMEOUT   /   LISTEN") :
+                Leading ? TEXT("CHOSEN   /   INTERRUPT") : TEXT("CHOSEN   /   LISTEN")));
+            FPHTimedChoice Next;
+            Check(TEXT("UntimedFG"),!Next.Begin(M.Record,TEXT("F")) && !Next.Begin(M.Record,TEXT("G")));
+            break;
+        }
+        case 28:
             UE_LOG(LogTemp,Display,TEXT("PHRowTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
             break;

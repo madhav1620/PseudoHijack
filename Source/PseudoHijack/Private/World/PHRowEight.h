@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Story/PHStory.h"
+#include "Dialogue/PHTimedChoice.h"
 #include "World/PHPerception.h"
 #include "World/PHGuard.h"
 
@@ -17,7 +18,7 @@ struct FPHRowEight
     void Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* Session);
     void Tick(float Dt);
     void Use();
-    void Answer(EPHQuestion Choice,bool Timeout=false);
+    void Answer(int32 Index);
     void ToggleTime();
     void EndConversation();
     bool Asking() const { return Beat==EPHBeat::Testimony && CurrentLine>=0 && CurrentLine<2; }
@@ -33,7 +34,8 @@ struct FPHRowEight
     EPHPath Route=EPHPath::None;
     FPHStorySnapshot Record;
     FString TaraCaption;
-    float Remaining=0,Window=0;
+    FPHTimedChoice Prompt;
+    float Window=0;
     FPHPerception FaizSense;
     FPHGuard Patrol;
 #if WITH_DEV_AUTOMATION_TESTS
@@ -49,7 +51,7 @@ struct FPHRowEight
     float ReportDelay=0, ReportFlash=0;
     int32 Reports=0;
     bool GroupClear() const;
-    bool bUntimed=false,bGroup=false,bRear=false;
+    bool bGroup=false,bRear=false;
     int32 Retries=0,Speaker=0;
 
 private:

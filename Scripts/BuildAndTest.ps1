@@ -82,10 +82,11 @@ Test-Session Intervention $game @('-PHInterventionTest','-UseFixedTimeStep','-FP
 $row = @('-PHRowTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720')
 foreach ($route in 'Low','Blend','Rear') {
     $options = $row
+    if ($route -eq 'Low') { $options += '-PHTimedChoices' }
     if ($route -ne 'Low') { $options += "-PH$route" }
     Test-Session "Row${route}Open" $game $options 'PHRowTest: PASS'
     Test-Session "Row${route}Lead" $game ($options + '-PHLead') 'PHRowTest: PASS'
 }
-Test-Session RowSilent $game ($row + '-PHSilent') 'PHRowTest: PASS'
+Test-Session RowSilent $game ($row + '-PHSilent' + '-PHTimedChoices') 'PHRowTest: PASS'
 Test-Session Walkthrough $game @('-PHWalkthrough','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHWalkthrough: PASS'
 Write-Host "PASS: $game"

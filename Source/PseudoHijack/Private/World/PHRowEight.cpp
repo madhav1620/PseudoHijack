@@ -250,7 +250,7 @@ void FPHRowEight::Tick(float Dt)
     }
     if (Beat==EPHBeat::Question)
     {
-        if (!bUntimed && (Remaining-=Dt)<=0) Answer(EPHQuestion::Open,true);
+        if (Prompt.Advance(Dt)) Answer(0);
         return;
     }
     if (Beat!=EPHBeat::Approach) return;
@@ -299,6 +299,11 @@ void FPHRowEight::Tick(float Dt)
 
 void FPHRowEight::Use()
 {
+    if (Beat==EPHBeat::Question && Prompt.bWarning)
+    {
+        Prompt.bWarning=false;
+        return;
+    }
     if (Beat==EPHBeat::Testimony)
     {
         if (++Speaker>=3) { EndConversation(); ShowReport(); }
@@ -309,6 +314,7 @@ void FPHRowEight::Use()
     const FVector P=Pawn->GetActorLocation();
     if (NearTara())
     {
+        if (!Prompt.Begin(Record,TEXT("A"))) return;
         Pawn->GetCharacterMovement()->StopMovementImmediately();
         Pawn->ConsumeMovementInputVector();
         Pawn->GetController()->SetControlRotation(FRotator(-10,180,0));
@@ -317,7 +323,6 @@ void FPHRowEight::Use()
         if (WarningSound.IsValid()) WarningSound->Stop();
         Beat=EPHBeat::Question;
         StartConversation();
-        Remaining=12;
         Figures[WalkerA]->SetVisibility(false,true);
         Figures[WalkerB]->SetVisibility(false,true);
     }
@@ -332,10 +337,27 @@ void FPHRowEight::Use()
     }
 }
 
-void FPHRowEight::Answer(EPHQuestion Choice,bool Timeout)
+void FPHRowEight::Answer(int32 Index)
 {
     if (Beat!=EPHBeat::Question) return;
-    const auto Commit=Story->CommitQuestion(Record.SceneInstance,Choice,Timeout,Route,Retries);
+    const FName Option=Prompt.Option(Index);
+    if (Option.IsNone()) return;
+    const bool Timeout=Prompt.Remaining<=0;
+    if (Prompt.Id==TEXT("E"))
+    {
+        FPHDecisionRecord Decision;
+        Decision.Id=Prompt.Id;
+        Decision.Option=Option;
+        Decision.bTimedOut=Timeout;
+        if (Story->CommitDecision(Prompt.Scene,Decision)==EPHCommit::Applied)
+        {
+            Record=Story->GetSnapshot();
+            Beat=EPHBeat::Report;
+        }
+        return;
+    }
+    const auto Choice=Option==TEXT("Open") ? EPHQuestion::Open : EPHQuestion::Lead;
+    const auto Commit=Story->CommitQuestion(Prompt.Scene,Choice,Timeout,Route,Retries);
     if (Commit!=EPHCommit::Applied) return;
     Record=Story->GetSnapshot();
     TaraCaption=FPHTaraDialogue::Read(Record).Caption;
@@ -362,7 +384,7 @@ void FPHRowEight::React()
 
 void FPHRowEight::ToggleTime()
 {
-    if (Beat==EPHBeat::Question) bUntimed=!bUntimed;
+    if (Beat==EPHBeat::Question) Prompt.Toggle();
 }
 
 const TCHAR* FPHRowEight::RouteName() const

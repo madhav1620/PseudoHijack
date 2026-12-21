@@ -120,13 +120,13 @@ void APHCharacter::ToggleSenseDebug()
 void APHCharacter::OpenQuestion()
 {
     if (Intervention.InScene()) Intervention.Preview(EPHDecision::Talk);
-    else if (Mission.Active()) Mission.Answer(EPHQuestion::Open);
+    else if (Mission.Active()) Mission.Answer(0);
 }
 
 void APHCharacter::LeadQuestion()
 {
     if (Intervention.InScene()) Intervention.Preview(EPHDecision::Intervene);
-    else if (Mission.Active()) Mission.Answer(EPHQuestion::Lead);
+    else if (Mission.Active()) Mission.Answer(1);
 }
 
 void APHCharacter::RestartMission()
