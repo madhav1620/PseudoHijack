@@ -9,8 +9,30 @@ bool FPHPerception::Clear(UWorld* World,const AActor* Target,FVector Eye,FVector
 bool FPHPerception::InView(FVector Eye,FVector Forward,FVector Point)
 {
     const FVector Delta=Point-Eye;
-    return Delta.SizeSquared()<=FMath::Square(650.) &&
-        FVector::DotProduct(Forward.GetSafeNormal2D(),Delta.GetSafeNormal2D())>=.42;
+    return Delta.SizeSquared()<=FMath::Square(SightRange) &&
+        FVector::DotProduct(Forward.GetSafeNormal2D(),Delta.GetSafeNormal2D())>=ConeCos;
+}
+
+void FPHPerception::Sample(UWorld* World,const AActor* Target,FVector Eye,FVector Forward,FVector Chest,FVector Feet,
+    bool Eligible,bool LoudStep,float Dt,const FPHDisguise& Clothes,bool Sprint)
+{
+    Sensor=Eye;
+    Facing=Forward;
+    if (!Eligible) SightPath=EPHTrace::Gated;
+    else if (FVector::DistSquared(Eye,Chest)>FMath::Square(SightRange)) SightPath=EPHTrace::Range;
+    else if (!InView(Eye,Forward,Chest)) SightPath=EPHTrace::Behind;
+    else SightPath=Clear(World,Target,Eye,Chest) ? EPHTrace::Clear : EPHTrace::Blocked;
+
+    // Retain the result long enough to read it, but deliver the impulse exactly once.
+    StepAge=FMath::Max(0.f,StepAge-Dt);
+    if (StepAge==0) StepPath=EPHTrace::None;
+    if (LoudStep)
+    {
+        StepAge=.85f;
+        if (FVector::DistSquared(Eye,Feet)>=FMath::Square(HearingRange)) StepPath=EPHTrace::Range;
+        else StepPath=Clear(World,Target,Eye,Feet) ? EPHTrace::Clear : EPHTrace::Blocked;
+    }
+    Update(Dt,SightPath==EPHTrace::Clear,LoudStep && StepPath==EPHTrace::Clear,Clothes,Sprint);
 }
 
 void FPHPerception::Update(float Dt,bool Sight,bool Footstep,const FPHDisguise& Clothes,bool Sprint)

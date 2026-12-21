@@ -58,6 +58,9 @@ void FPHRowEight::ResetApproach()
     Figures[WalkerB]->SetVisibility(false,true);
     Patrol={};
     ResetBottle();
+#if WITH_DEV_AUTOMATION_TESTS
+    LastSource=TEXT("None");
+#endif
     Reports=0;
     ReportDelay=ReportCooldown=ReportFlash=0;
     Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->ResetPassengers();
@@ -143,8 +146,18 @@ void FPHRowEight::UpdateGuard(float Dt,bool CanSee)
     }
     // First-hand evidence supersedes a delayed report.
     if (FaizSense.bSawTarget || FaizSense.bHeardStep) Cue=Pawn->GetActorLocation();
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Cue.IsSet() && Window<=0)
+        LastSource=FaizSense.bSawTarget ? TEXT("Sight") : FaizSense.bHeardStep ? TEXT("Footstep") : TEXT("Report");
+    const auto Before=Patrol.Task;
+#endif
     const int Previous=Patrol.Signals;
     Patrol.Step(Dt,Cue,Window>0);
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Pawn->bSenseDebug && Before!=Patrol.Task)
+        UE_LOG(LogTemp,Display,TEXT("PHSense t=%.2f task=%s at=%s cue=%s last=%s suspicion=%.2f"),
+            Clock,Patrol.Status(),*Patrol.Position.ToCompactString(),LastSource,*Patrol.LastCue.ToCompactString(),FaizSense.Suspicion);
+#endif
     PoseGuard(Patrol.Speed);
     if (Patrol.Signals!=Previous) WarnCabin();
     AlertTime=FMath::Max(0.f,AlertTime-Dt);
@@ -262,6 +275,12 @@ void FPHRowEight::Tick(float Dt)
     if (FaizSense.Notice==EPHNotice::Detected || (P.X<1120 && Route==EPHPath::None) ||
         (P.X<1190 && P.Y>100) || (P.X<1580 && P.Y<95 && bRight && Route!=EPHPath::Rear && Window<=0))
     {
+#if WITH_DEV_AUTOMATION_TESTS
+        LastRetry=FaizSense.Notice==EPHNotice::Detected ? TEXT("Detected") :
+            P.X<1120 && Route==EPHPath::None ? TEXT("No approach") :
+            P.X<1190 && P.Y>100 ? TEXT("Forward limit") : TEXT("Rear timing");
+        if (Pawn->bSenseDebug) UE_LOG(LogTemp,Display,TEXT("PHSense retry=%s at=%s"),LastRetry,*P.ToCompactString());
+#endif
         ++Retries;
         ResetApproach();
         Warning=3;

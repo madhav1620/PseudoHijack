@@ -36,6 +36,10 @@ public:
     const FPHDisguise& Clothes() const { return Outfit; }
     FPHRowEight Mission;
     FPHPerception TravellerSense;
+#if WITH_DEV_AUTOMATION_TESTS
+    bool bSenseDebug=false;
+    void ToggleSenseDebug();
+#endif
     FPHIntervention& Drill() { return Intervention; }
     bool NearCart() const;
     UPHInteractable* InteractionTarget() const;

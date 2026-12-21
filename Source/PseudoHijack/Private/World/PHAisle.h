@@ -21,6 +21,9 @@ class APHAisleHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+#if WITH_DEV_AUTOMATION_TESTS
+    void DrawPerception(class APHCharacter* Player);
+#endif
     void DrawStandoff(class APHCharacter* Player);
     void DrawMission(class APHCharacter* Player);
 };

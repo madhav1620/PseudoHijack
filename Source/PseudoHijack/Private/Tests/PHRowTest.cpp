@@ -11,6 +11,8 @@
 #include "TimerManager.h"
 #include "UnrealClient.h"
 
+bool CheckPHGateFive(UWorld* World,APHCharacter* Player);
+
 void RunPHRowTest(UWorld* World)
 {
     auto* PC=World->GetFirstPlayerController();
@@ -20,6 +22,7 @@ void RunPHRowTest(UWorld* World)
     const bool Catch=FParse::Param(FCommandLine::Get(),TEXT("PHCatch"));
     const bool Spill=FParse::Param(FCommandLine::Get(),TEXT("PHSpill"));
     const bool CrowdTest=FParse::Param(FCommandLine::Get(),TEXT("PHCrowd"));
+    const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PHProbe"));
     const bool GuardTest=FParse::Param(FCommandLine::Get(),TEXT("PHGuard"));
     const bool Rear=FParse::Param(FCommandLine::Get(),TEXT("PHRear"));
     const bool Blend=FParse::Param(FCommandLine::Get(),TEXT("PHBlend"));
@@ -59,11 +62,17 @@ void RunPHRowTest(UWorld* World)
         case 0:
             Check(TEXT("Bell"),M.Active() && M.Record.Revision==1 &&
                 M.Record.Facts.HasTagExact(FGameplayTag::RequestGameplayTag(TEXT("Evidence.Row08.BagBell"))));
+            if (Probe) Key(EKeys::F3,true);
             Shot(TEXT("Bell"));
             break;
         case 1:
             if (M.Beat==EPHBeat::Intro && World->GetTimeSeconds()<13) { --Stage; break; }
             Check(TEXT("Start"),M.Beat==EPHBeat::Approach);
+            if (Probe)
+            {
+                Check(TEXT("OverlayOn"),Pawn->bSenseDebug);
+                Check(TEXT("GateFive"),CheckPHGateFive(World,Pawn));
+            }
             {
                 const FVector Eye(1260,340,159), Front(0,-1,0);
                 Check(TEXT("Cone"),FPHPerception::InView(Eye,Front,{1250,-18,129}) &&
@@ -107,6 +116,7 @@ void RunPHRowTest(UWorld* World)
             break;
         case 2:
             Check(TEXT("Sight"),M.FaizSense.Suspicion>0);
+            if (Probe) Shot(TEXT("Perception"));
             if (GuardTest)
             {
                 Check(TEXT("Investigate"),M.Patrol.Task==EPHGuardTask::Investigate && M.Patrol.Speed>0);
@@ -192,10 +202,15 @@ void RunPHRowTest(UWorld* World)
                 Shot(TEXT("Search"));
                 Tasks|=2;
             }
-            if (G.Task==EPHGuardTask::Return) Tasks|=4;
+            if (G.Task==EPHGuardTask::Return && !(Tasks&4))
+            {
+                Tasks|=4;
+                if (Probe) Key(EKeys::F3,true);
+            }
             if (G.Task==EPHGuardTask::Patrol && G.Position.Y<200 && Tasks==7) Tasks|=8;
             if (G.Task==EPHGuardTask::Patrol && Tasks==15 && G.Position.Y>320) Tasks|=16;
             if (++Wait<55 && Tasks!=31) { --Stage; break; }
+            if (Probe) Check(TEXT("OverlayOff"),!Pawn->bSenseDebug);
             Check(TEXT("Calmed"),World->GetAuthGameMode<APHGameMode>()->AlarmedSeats()==0);
             Check(TEXT("Recovery"),Tasks==31 && M.Listeners==0 && M.Retries==0 &&
                 G.Signals==1 && M.FaizSense.Notice==EPHNotice::Calm && Story->GetSnapshot().Revision==1);

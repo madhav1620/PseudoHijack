@@ -101,8 +101,21 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::Two,EKeys::Gamepad_RightTrigger),ETriggerEvent::Started,this,&ThisClass::LeadQuestion);
     Enhanced->BindAction(Button(EKeys::R,EKeys::Gamepad_Special_Right),ETriggerEvent::Started,this,&ThisClass::RestartMission);
     Enhanced->BindAction(Button(EKeys::F2,EKeys::Gamepad_Special_Left),ETriggerEvent::Started,this,&ThisClass::SwitchMode);
+#if WITH_DEV_AUTOMATION_TESTS
+    auto* Debug=Action(EInputActionValueType::Boolean);
+    Controls->MapKey(Debug,EKeys::F3);
+    Enhanced->BindAction(Debug,ETriggerEvent::Started,this,&ThisClass::ToggleSenseDebug);
+#endif
     System->AddMappingContext(Controls,0);
 }
+
+#if WITH_DEV_AUTOMATION_TESTS
+void APHCharacter::ToggleSenseDebug()
+{
+    bSenseDebug=!bSenseDebug;
+    UE_LOG(LogTemp,Display,TEXT("PHSense overlay %s"),bSenseDebug ? TEXT("ON") : TEXT("OFF"));
+}
+#endif
 
 void APHCharacter::OpenQuestion()
 {
@@ -447,12 +460,9 @@ bool APHCharacter::TravellerCanSee() const
 void APHCharacter::Observe(FPHPerception& Sense,float Dt,FVector Eye,FVector Direction,bool CanSee) const
 {
     const FVector Chest=GetActorLocation()+FVector(0,0,37);
-    const bool Seen=CanSee && FPHPerception::InView(Eye,Direction,Chest) &&
-        FPHPerception::Clear(GetWorld(),this,Eye,Chest);
     const FVector Feet=GetActorLocation()-FVector(0,0,78);
-    const bool Heard=bLoudStep && FVector::DistSquared(Eye,Feet)<FMath::Square(490.) &&
-        FPHPerception::Clear(GetWorld(),this,Eye,Feet);
-    Sense.Update(Dt,Seen,Heard,Outfit,GetVelocity().Size2D()>WalkSpeed+30);
+    Sense.Sample(GetWorld(),this,Eye,Direction,Chest,Feet,CanSee,bLoudStep,Dt,Outfit,
+        GetVelocity().Size2D()>WalkSpeed+30);
 }
 
 void APHCharacter::Tick(float Dt)

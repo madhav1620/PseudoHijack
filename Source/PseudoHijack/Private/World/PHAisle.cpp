@@ -274,7 +274,14 @@ void APHAisleHUD::DrawHUD()
     Super::DrawHUD();
     auto* Player = Cast<APHCharacter>(GetOwningPawn());
     if (!Player || !Canvas) return;
-    if (Player->Mission.Active()) { DrawMission(Player); return; }
+    if (Player->Mission.Active())
+    {
+        DrawMission(Player);
+#if WITH_DEV_AUTOMATION_TESTS
+        if (Player->bSenseDebug && Player->Mission.Beat==EPHBeat::Approach) DrawPerception(Player);
+#endif
+        return;
+    }
     if (Player->Drill().InScene()) { DrawStandoff(Player); return; }
     const float Scale = Canvas->SizeX/1440.f;
     const float Bottom = Canvas->SizeY/Scale;
@@ -340,6 +347,9 @@ void APHAisleHUD::DrawHUD()
         Label(FString::Printf(TEXT("4D   /   %s"),Watch.Label()),1144,152,1.f,Gold);
         DrawRect(Gold,1130*Scale,181*Scale,270*Watch.Suspicion*Scale,3*Scale);
     }
+#if WITH_DEV_AUTOMATION_TESTS
+    if (Player->bSenseDebug && !Inventory->Open()) DrawPerception(Player);
+#endif
     const auto& Drill=Player->Drill();
     const bool Nearby=P.X>1950 && P.Y>130;
     DrawRect(Ink,40*Scale,311*Scale,374*Scale,(Nearby ? 74 : 43)*Scale);

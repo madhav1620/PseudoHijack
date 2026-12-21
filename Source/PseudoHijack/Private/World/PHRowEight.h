@@ -36,6 +36,10 @@ struct FPHRowEight
     float Remaining=0,Window=0;
     FPHPerception FaizSense;
     FPHGuard Patrol;
+#if WITH_DEV_AUTOMATION_TESTS
+    const TCHAR* LastRetry=TEXT("None");
+    const TCHAR* LastSource=TEXT("None");
+#endif
     EPHBottle Bottle=EPHBottle::Ready;
     bool CanCatch() const;
     void CatchBottle();
