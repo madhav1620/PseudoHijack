@@ -33,6 +33,12 @@ void APHGameMode::StartPlay()
     auto* Session=GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
     Session->EnterCabin();
     bool Lab=Session->bDrills;
+    const bool Rehearsal=!Session->bOpenedRehearsal && FParse::Param(FCommandLine::Get(),TEXT("PHRehearsal"));
+    if (Rehearsal)
+    {
+        Session->bOpenedRehearsal=true;
+        Session->bDrills=Lab=true;
+    }
 #if WITH_DEV_AUTOMATION_TESTS
     for (const TCHAR* Flag : {TEXT("PHMovementTest"),TEXT("PHCameraTest"),TEXT("PHInteractionTest"),
         TEXT("PHInventoryTest"),TEXT("PHInterventionTest"),TEXT("PHDisguiseTest"),TEXT("PHTestReload")})
@@ -52,6 +58,7 @@ void APHGameMode::StartPlay()
                 Pawn->Drill().Build(Rig);
                 Pawn->GetInventory()->BindAisle(Rig);
                 PC->SetControlRotation(FRotator(-13,0,0));
+                if (Rehearsal) Pawn->StartRehearsal();
             }
             else Pawn->Mission.Begin(Pawn,Rig,Session);
         }
@@ -60,7 +67,8 @@ void APHGameMode::StartPlay()
     if (FParse::Param(FCommandLine::Get(), TEXT("PHInkTest"))) RunPHInkTest(Session);
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHWalkthrough"))) RunPHWalkthrough(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
-    else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")))
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")) ||
+        FParse::Param(FCommandLine::Get(), TEXT("PHCueTest")))
     {
         RunPHInterventionTest(GetWorld());
     }

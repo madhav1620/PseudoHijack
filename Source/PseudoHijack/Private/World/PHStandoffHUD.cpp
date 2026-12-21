@@ -54,6 +54,7 @@ void APHAisleHUD::DrawStandoff(APHCharacter* Player)
             Text(Info,X+22,Y+95,1.05f,Safe ? Mint : Risk);
         }
         Text(TEXT("Q / LT    Leave cover"),C-625,Y+153,1.f,White);
+        Text(TEXT("F2 / View    Play story"),C+384,Y+153,1.f,White);
         const bool Fatal=Support.Resolve(Choice)!=EPHResult::BothAlive;
         Text(Choice==EPHDecision::None ? TEXT("Select an approach to preview") :
             Fatal ? TEXT("E / X    Confirm fatal outcome") : TEXT("E / X    Confirm approach"),
@@ -62,8 +63,29 @@ void APHAisleHUD::DrawStandoff(APHCharacter* Player)
     }
     if (Phase==EPHDrill::Surrender)
     {
-        Rect(0,H-95,W,95,Ink);
-        Text(TEXT("FAIZ SURRENDERS    /    PASSENGER RELEASED"),C,H-63,1.18f,Mint,true);
+        const auto& Cue=Scene.Cues();
+        const bool Second=Cue.Second();
+        const bool Waiting=Cue.Current()==EPHCue::Waiting;
+        const bool Hit=Cue.Current()==EPHCue::Signalled;
+        const float X=C-470,Y=H-192;
+        Rect(X,Y,940,160,Ink);
+        Rect(X,Y,940*(Waiting ? Cue.Left()/FPHReleaseCues::Window : 1.f),5,Hit || Cue.Paused ? Mint : Gold);
+        Text(Second ? TEXT("02   /   PASSENGER") : TEXT("01   /   FAIZ"),X+26,Y+19,1.f,Gold);
+        if (Waiting)
+        {
+            Text(Cue.Paused ? TEXT("PAUSED    /    Space or A to resume") :
+                FString::Printf(TEXT("%.1f s    /    Space or A to pause"),FMath::Max(.1f,Cue.Left())),X+583,Y+19,1.f,White);
+            Text(Second ? TEXT("E / X     Guide the passenger") : TEXT("1 / D-pad down     Signal hands up"),
+                C,Y+56,1.52f,White,true);
+            Text(TEXT("Optional signal. Both will survive even if you wait."),C,Y+115,1.06f,Mint,true);
+        }
+        else
+        {
+            Text(Hit ? (Second ? TEXT("The passenger follows your lead.") : TEXT("Faiz raises his hands.")) :
+                (Second ? TEXT("The passenger shields their head and moves.") : TEXT("Faiz hesitates, then gives in.")),
+                C,Y+56,1.4f,White,true);
+            Text(Hit ? TEXT("SIGNAL RECEIVED") : TEXT("NO SIGNAL    /    CONTINUING"),C,Y+115,1.f,Hit ? Mint : Gold,true);
+        }
         return;
     }
     if (Phase==EPHDrill::Cutaway) return;
@@ -74,7 +96,16 @@ void APHAisleHUD::DrawStandoff(APHCharacter* Player)
         Text(Scene.Result()==EPHResult::HostageLost ? TEXT("Neither Meera nor a pause from Faiz was available.") :
             TEXT("Leela was still occupied. The aisle was not clear."),C,H*.52f,1.13f,White,true);
     }
-    Rect(0,H-126,W,126,Ink);
-    Text(Loss ? TEXT("REHEARSAL ENDED") : TEXT("FAIZ RESTRAINED    /    BOTH ALIVE"),C,H-103,1.18f,Loss ? White : Mint,true);
-    Text(Loss ? TEXT("E / X    Reset drill") : TEXT("E / X    Leave cover and confirm with Leela"),C,H-54,1.1f,Gold,true);
+    Rect(0,H-165,W,165,Ink);
+    Text(Loss ? TEXT("REHEARSAL ENDED") : TEXT("FAIZ RESTRAINED    /    BOTH ALIVE"),C,H-144,1.22f,Loss ? White : Mint,true);
+    if (!Loss)
+    {
+        const auto& Cue=Scene.Cues();
+        Text(FString::Printf(TEXT("Hands up   /   %s            Passenger   /   %s"),
+            Cue.Hands==EPHCue::Signalled ? TEXT("Signalled") : TEXT("No signal"),
+            Cue.Passenger==EPHCue::Signalled ? TEXT("Guided") : TEXT("Moved alone")),C,H-100,1.1f,White,true);
+    }
+    Text(TEXT("R / Menu    Replay"),C-610,H-51,1.08f,White);
+    Text(Loss ? TEXT("E / X    Reset drill") : TEXT("E / X    Leave cover and confirm with Leela"),C,H-53,1.1f,Gold,true);
+    Text(TEXT("F2 / View    Play story"),C+386,H-51,1.08f,White);
 }

@@ -46,7 +46,7 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
     if (M.Beat==EPHBeat::Question)
     {
         const auto& Q=M.Prompt;
-        const bool Tara=Q.Id==TEXT("A");
+        const bool IsTaraPrompt=Q.Id==TEXT("A");
         const float X=C-610,Y=H-300;
         const int32 Seconds=FMath::CeilToInt(Q.Remaining);
         const FLinearColor Accent=Q.bPaused ? Mint : Seconds<=3 ? Red : Gold;
@@ -62,7 +62,7 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         }
         Panel(X,Y,1220,5,FLinearColor(.12f,.16f,.19f));
         Panel(X,Y,1220*Q.Remaining/Q.Duration,5,Accent);
-        Text(Tara ? TEXT("TARA BEDI     /     ROW 08") : TEXT("FAIZ     /     STANDOFF"),X+30,Y+23,1.13f,Paper);
+        Text(IsTaraPrompt ? TEXT("TARA BEDI     /     ROW 08") : TEXT("FAIZ     /     STANDOFF"),X+30,Y+23,1.13f,Paper);
         Text(Q.bPaused ? FString::Printf(TEXT("PAUSED   %02d s"),Seconds) : FString::Printf(TEXT("%02d s LEFT"),Seconds),
             C,Y+20,1.32f,Accent,true);
         Text(Q.bPaused ? TEXT("Space / A     Resume timer") : TEXT("Space / A     Pause timer"),X+894,Y+24,1.06f,Paper);
@@ -71,15 +71,15 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
             const float Left=X+22+I*594;
             Panel(Left,Y+65,582,132,FLinearColor(.023f,.044f,.064f));
             Text(I ? TEXT("2    /    RT") : TEXT("1    /    D-pad down"),Left+20,Y+76,1.f,Gold);
-            const TCHAR* Take=Tara ? (I ? TEXT("Yellow raincoat waala?") : TEXT("Aapne kya suna?")) :
+            const TCHAR* Take=IsTaraPrompt ? (I ? TEXT("Yellow raincoat waala?") : TEXT("Aapne kya suna?")) :
                 (I ? TEXT("Usse abhi chhodo.") : TEXT("Bhai ki last shift mein kya hua?"));
-            const TCHAR* English=Tara ? (I ? TEXT("The man in the yellow raincoat?") : TEXT("What did you hear?")) :
+            const TCHAR* English=IsTaraPrompt ? (I ? TEXT("The man in the yellow raincoat?") : TEXT("What did you hear?")) :
                 (I ? TEXT("Let them go now.") : TEXT("What happened on his last shift?"));
             Text(Take,Left+20,Y+109,1.34f,Paper);
             Text(English,Left+20,Y+153,1.14f,Mint);
         }
         Text(Q.bPaused ? TEXT("Timer paused. Choose either answer or resume the countdown.") :
-            Tara ? TEXT("If time runs out, you stay silent and Tara speaks first.   /   OPEN") :
+            IsTaraPrompt ? TEXT("If time runs out, you stay silent and Tara speaks first.   /   OPEN") :
                    TEXT("If time runs out, you stay silent and hear Faiz out.   /   LISTEN"),C,Y+213,1.12f,Paper,true);
         return;
     }

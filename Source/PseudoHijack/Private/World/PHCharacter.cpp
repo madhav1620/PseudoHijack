@@ -131,6 +131,12 @@ void APHCharacter::LeadQuestion()
 
 void APHCharacter::RestartMission()
 {
+    if (Intervention.Stage()==EPHDrill::Debrief)
+    {
+        Intervention.Reset();
+        Intervention.BeginScene();
+        return;
+    }
     if (!Mission.Active() || Mission.Beat!=EPHBeat::Report) return;
     GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->ReplayPrototype();
     UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
@@ -138,7 +144,8 @@ void APHCharacter::RestartMission()
 
 void APHCharacter::SwitchMode()
 {
-    if (Intervention.InScene()) return;
+    if (Intervention.InScene() && Intervention.Stage()!=EPHDrill::Choosing &&
+        Intervention.Stage()!=EPHDrill::Debrief) return;
     if (Mission.Active() && Mission.Beat!=EPHBeat::Intro && Mission.Beat!=EPHBeat::Report) return;
     auto* Session=GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
     Session->bDrills=Mission.Active();
@@ -269,6 +276,14 @@ UPHInteractable* APHCharacter::InteractionTarget() const
 bool APHCharacter::PanelOn() const
 {
     return Panel.IsValid() && Panel->bUsed;
+}
+
+void APHCharacter::StartRehearsal()
+{
+    SetActorLocationAndRotation(FVector(2358,450,92),FRotator::ZeroRotator);
+    bCover=true;
+    Crouch();
+    Intervention.BeginScene();
 }
 
 void APHCharacter::Cover()

@@ -17,9 +17,10 @@ void RunPHInterventionTest(UWorld* World)
     auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
     auto* Inventory=Pawn->GetInventory();
     auto* Story=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    const bool CueTest=FParse::Param(FCommandLine::Get(),TEXT("PHCueTest"));
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
-        [=,Stage=0,Passed=true,Last=EKeys::Invalid]() mutable
+        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0]() mutable
     {
         const auto& Kit=Inventory->State();
         auto& Drill=Pawn->Drill();
@@ -53,8 +54,64 @@ void RunPHInterventionTest(UWorld* World)
         };
         auto Lead=[&]() { Go(2500,390,-15); };
         auto Threat=[&]() { Go(2500,510,16); };
+        if (CueTest && Stage==0) Stage=Pawn->Mission.Active() ? 240 : 200;
         switch(Stage++)
         {
+        case 200:
+            Check(TEXT("DirectEntry"),Drill.Stage()==EPHDrill::Choosing && Pawn->InCover() &&
+                Pawn->IsCrouched() && Story->bOpenedRehearsal);
+            Shot(TEXT("Rehearsal"));
+            Key(EKeys::One,true);
+            break;
+        case 201: Key(EKeys::E,true); break;
+        case 202:
+            Check(TEXT("LockedBeforeCues"),Drill.Result()==EPHResult::BothAlive && Drill.Stage()==EPHDrill::Surrender);
+            Key(EKeys::SpaceBar,true);
+            break;
+        case 203:
+            Check(TEXT("Paused"),Drill.Cues().Paused);
+            Drill.Update(12.f,Pawn->GetActorLocation());
+            Check(TEXT("NoExpiry"),Drill.Cues().Hands==EPHCue::Waiting && !Drill.Cues().Second());
+            Shot(TEXT("Signal"));
+            Key(EKeys::Gamepad_DPad_Down,true);
+            break;
+        case 204:
+            Check(TEXT("HandsUp"),Drill.Cues().Hands==EPHCue::Signalled && !Drill.Cues().Paused);
+            Key(EKeys::E,true);
+            break;
+        case 205:
+            Check(TEXT("EarlyInputIgnored"),Drill.Cues().Passenger==EPHCue::Waiting);
+            break;
+        case 214:
+            Check(TEXT("SecondCue"),Drill.Cues().Second() && Drill.Cues().Current()==EPHCue::Waiting);
+            Shot(TEXT("Guide"));
+            Key(EKeys::Gamepad_FaceButton_Left,true);
+            break;
+        case 215:
+            Check(TEXT("Guided"),Drill.Cues().Passenger==EPHCue::Signalled);
+            break;
+        case 226:
+            Check(TEXT("SafeDebrief"),Drill.Stage()==EPHDrill::Debrief && Drill.Restrained() &&
+                Drill.Result()==EPHResult::BothAlive && Story->GetSnapshot().Revision==0);
+            Shot(TEXT("CuesDone"));
+            Key(EKeys::R,true);
+            break;
+        case 227:
+            Check(TEXT("CleanReplay"),Drill.Stage()==EPHDrill::Choosing && Drill.Cues().Time==0 &&
+                Drill.Cues().Hands==EPHCue::Waiting && Drill.Cues().Passenger==EPHCue::Waiting &&
+                Drill.Result()==EPHResult::Pending);
+            if (!Passed) { Stage=241; break; }
+            Key(EKeys::F2,true);
+            break;
+        case 228: Check(TEXT("LevelTransition"),false); Stage=241; break;
+        case 240:
+            Check(TEXT("StoryReturn"),Story->bOpenedRehearsal && !Story->bDrills &&
+                Pawn->Mission.Beat==EPHBeat::Intro && Story->GetSnapshot().Decisions.IsEmpty());
+            break;
+        case 241:
+            UE_LOG(LogTemp,Display,TEXT("PHCueTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+            break;
         case 0:
             Check(TEXT("Initial"),Drill.Stage()==EPHDrill::Waiting && !Drill.Restrained() && !Focus);
             Key(EKeys::F5,true);
@@ -158,6 +215,9 @@ void RunPHInterventionTest(UWorld* World)
             Shot(TEXT("Surrender"));
             break;
         case 44:
+            if (Drill.Stage()==EPHDrill::Surrender && ++Wait<14) { --Stage; break; }
+            Check(TEXT("MissedBoth"),Drill.Cues().Hands==EPHCue::Missed && Drill.Cues().Passenger==EPHCue::Missed &&
+                Story->GetSnapshot().Revision==1);
             Check(TEXT("TalkFinish"),Drill.Stage()==EPHDrill::Debrief && Drill.Restrained() &&
                 Drill.Result()==EPHResult::BothAlive);
             Shot(TEXT("Restrained"));

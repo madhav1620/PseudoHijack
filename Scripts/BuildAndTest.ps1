@@ -79,6 +79,7 @@ Test-Session Interaction $game @('-PHInteractionTest','-UseFixedTimeStep','-FPS=
 Test-Session Inventory $game @('-PHInventoryTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInventoryTest: PASS'
 Test-Session Disguise $game @('-PHDisguiseTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHDisguiseTest: PASS'
 Test-Session Intervention $game @('-PHInterventionTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHInterventionTest: PASS'
+Test-Session ReleaseCues $game @('-PHRehearsal','-PHCueTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1920','-ResY=1080') 'PHCueTest: PASS'
 $row = @('-PHRowTest','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720')
 foreach ($route in 'Low','Blend','Rear') {
     $options = $row

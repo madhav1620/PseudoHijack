@@ -95,11 +95,13 @@ void FPHIntervention::Pose(double Alpha)
         Place((A+B)*.5,{Width,Width,(A-B).Size()+Width*.7},FRotationMatrix::MakeFromZ(B-A).Rotator());
     };
     const bool Peaceful=Selected==EPHDecision::Talk && Outcome==EPHResult::BothAlive;
-    const double Raise=Peaceful ? FMath::SmoothStep(.22,.43,Alpha)*(1-FMath::SmoothStep(.60,.88,Alpha)) : 0.;
+    const bool HandsUp=Release.Hands==EPHCue::Signalled;
+    const bool Guided=Release.Passenger==EPHCue::Signalled;
+    const double Raise=Peaceful ? FMath::SmoothStep(.30,.50,Alpha)*(1-FMath::SmoothStep(.60,.88,Alpha)) : 0.;
     FVector WeaponHand=FVector::ZeroVector;
-    const double Release=FMath::SmoothStep(.12,.38,Alpha);
+    const double ReleaseAlpha=FMath::SmoothStep(.12,.38,Alpha);
     const double Kneel=FMath::SmoothStep(.32,.82,Alpha);
-    const double Walk=FMath::SmoothStep(.33,1.,Alpha);
+    const double Walk=Peaceful ? FMath::SmoothStep(.54,1.,Alpha) : FMath::SmoothStep(.33,1.,Alpha);
     for (int Figure=0; Figure<3; ++Figure)
     {
         const bool Person=Figure==1, Faiz=Figure==2;
@@ -124,10 +126,15 @@ void FPHIntervention::Pose(double Alpha)
             if (Faiz)
             {
                 const FVector Start=S<0 ? Arm+FVector(-17,-41,0) : Hand;
-                Hand=FMath::Lerp(Start,Hip+FVector(-26,S*5.,14),Release);
-                Hand=FMath::Lerp(Hand,Arm+FVector(-9,S*17.,32),Raise);
+                Hand=FMath::Lerp(Start,Hip+FVector(-26,S*5.,14),ReleaseAlpha);
+                Hand=FMath::Lerp(Hand,Arm+FVector(-9,S*17.,HandsUp ? 32. : 9.),Raise);
                 if (S>0) WeaponHand=Arm+FVector(-28,6,-12);
                 if (S>0) Hand=FMath::Lerp(WeaponHand,Hand,FMath::SmoothStep(.09,.28,Alpha));
+            }
+            else if (Person && Peaceful && S<0)
+            {
+                Hand+=FVector(-13,0,22*(1-Walk));
+                if (!Guided) Hand+=FVector(-12,0,64)*FMath::SmoothStep(.85,.93,Alpha)*(1-FMath::SmoothStep(.93,1.,Alpha));
             }
             else if (Figure==0 && S>0)
                 Hand+=FVector(-12,27,41)*(Phase==EPHDrill::Ready ? 1. : Walk);
@@ -175,6 +182,7 @@ void FPHIntervention::Refresh()
 
 void FPHIntervention::Reset()
 {
+    Release={};
     Phase=EPHDrill::Waiting;
     Selected=EPHDecision::None;
     Outcome=EPHResult::Pending;
@@ -220,12 +228,22 @@ bool FPHIntervention::Use(UPHInteractable* Target,FString& Notice)
 void FPHIntervention::Update(float Seconds,FVector Player)
 {
     if (Phase==EPHDrill::Ready && (Player.X<2180 || Player.Y<160)) Reset();
-    if (Phase==EPHDrill::Surrender || Phase==EPHDrill::Cutaway)
+    if (Phase==EPHDrill::Surrender)
+    {
+        Release.Advance(Seconds);
+        const float Alpha=Release.Time/(2*FPHReleaseCues::Beat);
+        if (Alpha<1) Pose(Alpha);
+        else
+        {
+            Phase=EPHDrill::Debrief;
+            Refresh();
+        }
+        return;
+    }
+    if (Phase==EPHDrill::Cutaway)
     {
         Elapsed+=Seconds;
-        const bool Talk=Phase==EPHDrill::Surrender;
-        if (Talk) Pose(FMath::Min(1.,double(Elapsed)/4.2));
-        if (Elapsed>=(Talk ? 4.2f : 1.4f))
+        if (Elapsed>=1.4f)
         {
             Phase=EPHDrill::Debrief;
             Refresh();

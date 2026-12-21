@@ -37,12 +37,15 @@ void FPHIntervention::BeginScene()
 
 void FPHIntervention::CycleSupport()
 {
+    if (Phase==EPHDrill::Surrender && Release.Current()==EPHCue::Waiting)
+        Release.Paused=!Release.Paused;
     if (Phase!=EPHDrill::Choosing || Selected!=EPHDecision::None) return;
     Scenario=(Scenario+1)%8;
 }
 
 void FPHIntervention::Preview(EPHDecision Selection)
 {
+    if (Phase==EPHDrill::Surrender && Selection==EPHDecision::Talk) Release.Signal(false);
     if (Phase==EPHDrill::Choosing) Selected=Selection;
 }
 
@@ -57,6 +60,11 @@ const TCHAR* FPHIntervention::TalkAction() const
 
 void FPHIntervention::Confirm()
 {
+    if (Phase==EPHDrill::Surrender)
+    {
+        Release.Signal(true);
+        return;
+    }
     if (Phase==EPHDrill::Debrief)
     {
         if (Outcome!=EPHResult::BothAlive) { Reset(); return; }

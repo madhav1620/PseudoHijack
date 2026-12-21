@@ -15,6 +15,7 @@ class UPHNarrativeSubsystem : public UGameInstanceSubsystem
 public:
     void EnterCabin();
     bool bDrills=false;
+    bool bOpenedRehearsal=false;
     EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut,
         EPHPath Route=EPHPath::None,int32 Challenges=0);
     EPHCommit RecordAccounts(FGuid Instance);

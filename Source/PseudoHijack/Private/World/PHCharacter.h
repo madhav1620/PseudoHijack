@@ -41,6 +41,7 @@ public:
     void ToggleSenseDebug();
 #endif
     FPHIntervention& Drill() { return Intervention; }
+    void StartRehearsal();
     bool NearCart() const;
     UPHInteractable* InteractionTarget() const;
     bool Inspected(FName Id) const { return Inspections.Contains(Id); }
