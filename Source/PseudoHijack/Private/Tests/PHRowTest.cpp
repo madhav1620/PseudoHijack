@@ -333,6 +333,34 @@ void RunPHRowTest(UWorld* World)
             if (Catch || Spill) Check(TEXT("RouteRecorded"),M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill));
             Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
         case 22:
+            Key(EKeys::Gamepad_FaceButton_Left,true);
+            Stage=130;
+            break;
+        case 130:
+            Check(TEXT("Review"),M.Review.Cursor==0 && M.Review.Pinned==INDEX_NONE);
+            Key(EKeys::Two,true);
+            break;
+        case 131:
+            Check(TEXT("Source"),M.Review.Cursor==1);
+            Key(EKeys::E,true);
+            break;
+        case 132:
+            Check(TEXT("Deduction"),M.Review.Cursor==2 && M.Review.Pinned==1 &&
+                M.Review.Compare(M.Record,1,2).Contains(Leading ? TEXT("supply the colour") : TEXT("Leela handled")));
+            Shot(TEXT("Evidence"));
+            Key(EKeys::Gamepad_DPad_Down,true);
+            break;
+        case 133:
+            Check(TEXT("SkipPin"),M.Review.Cursor==0);
+            Key(EKeys::Gamepad_FaceButton_Left,true);
+            break;
+        case 134:
+            Check(TEXT("Unpin"),M.Review.Pinned==INDEX_NONE);
+            Key(EKeys::Q,true);
+            break;
+        case 135:
+            Check(TEXT("ReadOnly"),!M.Review.Active() && M.Beat==EPHBeat::Report &&
+                Story->GetSnapshot().Revision==3 && Story->GetSnapshot().Evidence.Num()==4);
             if (Timed)
             {
                 // Exercise E off the campaign path using a real A through D history.
@@ -352,6 +380,7 @@ void RunPHRowTest(UWorld* World)
                 Check(TEXT("Warning"),M.Prompt.bWarning==(Leading || Silent));
                 if (M.Prompt.bWarning) Key(EKeys::One,true);
                 Shot(TEXT("FaizStart"));
+                Stage=23;
                 break;
             }
             Stage=28;
@@ -398,8 +427,22 @@ void RunPHRowTest(UWorld* World)
                 Leading ? TEXT("CHOSEN   /   INTERRUPT") : TEXT("CHOSEN   /   LISTEN")));
             FPHTimedChoice Next;
             Check(TEXT("UntimedFG"),!Next.Begin(M.Record,TEXT("F")) && !Next.Begin(M.Record,TEXT("G")));
+            Key(EKeys::E,true);
+            Stage=140;
             break;
         }
+        case 140: Key(EKeys::One,true); break;
+        case 141:
+            Check(TEXT("HallOriginal"),M.Record.Evidence.IsValidIndex(M.Review.Cursor) &&
+                M.Record.Evidence[M.Review.Cursor].Id==TEXT("HallAudio") &&
+                M.Review.Reconstruct(M.Record.Evidence[M.Review.Cursor]).Num()==6);
+            Shot(TEXT("Hall"));
+            Key(EKeys::Gamepad_LeftTrigger,true);
+            break;
+        case 142:
+            Check(TEXT("BackToReport"),!M.Review.Active() && M.Record.Revision==Story->GetSnapshot().Revision);
+            Stage=28;
+            break;
         case 28:
             UE_LOG(LogTemp,Display,TEXT("PHRowTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
             FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);

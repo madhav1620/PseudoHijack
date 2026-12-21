@@ -137,7 +137,7 @@ void APHCharacter::RestartMission()
         Intervention.BeginScene();
         return;
     }
-    if (!Mission.Active() || Mission.Beat!=EPHBeat::Report) return;
+    if (!Mission.Active() || Mission.Beat!=EPHBeat::Report || Mission.Review.Active()) return;
     GetWorld()->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>()->ReplayPrototype();
     UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
 }
@@ -289,6 +289,7 @@ void APHCharacter::StartRehearsal()
 
 void APHCharacter::Cover()
 {
+    if (Mission.Review.Active()) { Mission.Review.Close(); return; }
     if (Intervention.InScene())
     {
         if (Intervention.Stage()==EPHDrill::Choosing)

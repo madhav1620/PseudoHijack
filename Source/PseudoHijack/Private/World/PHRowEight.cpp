@@ -301,6 +301,11 @@ void FPHRowEight::Tick(float Dt)
 
 void FPHRowEight::Use()
 {
+    if (Beat==EPHBeat::Report)
+    {
+        Review.Inspect(Record);
+        return;
+    }
     if (Beat==EPHBeat::Intro)
     {
         FinishOpening();
@@ -345,6 +350,11 @@ void FPHRowEight::Use()
 
 void FPHRowEight::Answer(int32 Index)
 {
+    if (Beat==EPHBeat::Report)
+    {
+        Review.Step(Record,Index==0 ? -1 : 1);
+        return;
+    }
     if (Beat!=EPHBeat::Question) return;
     const FName Option=Prompt.Option(Index);
     if (Option.IsNone()) return;

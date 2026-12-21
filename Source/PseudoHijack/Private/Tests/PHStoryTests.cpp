@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Session/PHNarrativeSubsystem.h"
+#include "Story/PHInvestigation.h"
 #include "World/PHCharacter.h"
 #include "World/PHPlayerController.h"
 
@@ -111,6 +112,36 @@ bool FPHOutcomesTest::RunTest(const FString& Parameters)
                 return false;
             }
             if (I==0) Run.RecordAccounts(Instance);
+            const auto& Clues=Run.Read().Evidence;
+            auto HasClue=[&](FName Id)
+            {
+                return Clues.ContainsByPredicate([Id](const FPHEvidenceRecord& E){ return E.Id==Id; });
+            };
+            if (HasClue(TEXT("CuffPhoto"))!=(I>=1 && !(Bits&16)) ||
+                HasClue(TEXT("CabinVideo"))!=(I>=3 && !(Bits&4)) ||
+                HasClue(TEXT("HallAudio"))!=(I>=4 || (I>=2 && (Bits&8))))
+            {
+                AddError(FString::Printf(TEXT("Evidence mismatch after %s mask %d"),*D.Id.ToString(),Bits));
+                return false;
+            }
+            for (int32 J=0; J<Clues.Num(); ++J)
+            {
+                if (FPHInvestigation::Reconstruct(Clues[J]).IsEmpty() ||
+                    !FPHInvestigation::Compare(Run.Read(),J,J).IsEmpty())
+                {
+                    AddError(TEXT("Missing reconstruction or self-corroboration"));
+                    return false;
+                }
+                for (int32 K=0; K<J; ++K)
+                {
+                    const auto Finding=FPHInvestigation::Compare(Run.Read(),J,K);
+                    if (Finding.IsEmpty() || Finding!=FPHInvestigation::Compare(Run.Read(),K,J))
+                    {
+                        AddError(TEXT("Missing or order-dependent deduction"));
+                        return false;
+                    }
+                }
+            }
             if (I==1 || I==3 || I==5)
             {
                 const auto Snapshot=Run.Read();

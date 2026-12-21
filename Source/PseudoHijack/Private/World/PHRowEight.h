@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Story/PHStory.h"
+#include "Story/PHInvestigation.h"
 #include "Dialogue/PHTimedChoice.h"
 #include "World/PHPerception.h"
 #include "World/PHGuard.h"
@@ -34,6 +35,7 @@ struct FPHRowEight
     EPHBeat Beat=EPHBeat::Intro;
     EPHPath Route=EPHPath::None;
     FPHStorySnapshot Record;
+    FPHInvestigation Review;
     FString TaraCaption;
     FPHTimedChoice Prompt;
     float Window=0;
