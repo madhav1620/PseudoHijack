@@ -10,7 +10,6 @@ class UPHNarrativeSubsystem;
 class UAudioComponent;
 
 enum class EPHBeat { Intro, Approach, Question, Testimony, Report };
-enum class EPHPath { None, Low, Group, Rear, Timed, Spill };
 enum class EPHBottle { Ready, Rolling, Caught, Spilled };
 
 struct FPHRowEight
@@ -65,6 +64,7 @@ private:
     void BuildBottle(AActor* Rig);
     void ResetBottle();
     void TickBottle(float Dt);
+    void ShowReport();
     void ResetApproach();
     void UpdateGuard(float Dt,bool CanSee);
     void PoseGuard(float Speed);

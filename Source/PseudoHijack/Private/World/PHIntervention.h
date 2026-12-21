@@ -1,23 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Story/PHSupport.h"
 
 class UPHInteractable;
 class UStaticMeshComponent;
 
-// Drill-only support values. The future campaign supplies B, D and E from its story record.
-enum class EPHDecision { None, Talk, Intervene };
-enum class EPHResult { Pending, BothAlive, HostageLost, FaizLost };
-struct FPHSupport
-{
-    bool Leela=true, Meera=false, Listened=true;
-    EPHResult Resolve(EPHDecision Choice) const
-    {
-        if (Choice==EPHDecision::Talk) return Meera || Listened ? EPHResult::BothAlive : EPHResult::HostageLost;
-        if (Choice==EPHDecision::Intervene) return Leela ? EPHResult::BothAlive : EPHResult::FaizLost;
-        return EPHResult::Pending;
-    }
-};
 enum class EPHDrill { Waiting, Ready, Restraining, Handoff, Safe, Choosing, Surrender, Cutaway, Debrief };
 
 struct FPHIntervention

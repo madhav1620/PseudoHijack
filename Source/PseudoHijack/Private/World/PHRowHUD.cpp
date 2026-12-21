@@ -33,6 +33,9 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
             TEXT("ARJUN     The man in the yellow raincoat?") : TEXT("ARJUN     What did you hear?"),X+42,Y+152,1.22f,Mint);
         for (int I=0; I<3; ++I) Text(M.Account(I),X+42,Y+216+I*52,1.15f,Paper);
         Text(FString::Printf(TEXT("Approach    /    %s          Challenges    /    %d"),M.RouteName(),M.Retries),X+42,Y+391,1.f,Gold);
+        Text(M.Record.Relationships.FindRef(TEXT("Witnesses"))==TEXT("Independent") ?
+            TEXT("Sources    /    Three separate accounts") :
+            TEXT("Sources    /    Arjun supplied the wording before the three accounts"),X+42,Y+425,1.f,Paper);
         Text(TEXT("R / Menu    New run                            F2 / View    Training cabin"),X+42,Y+474,1.15f,Paper);
         return;
     }

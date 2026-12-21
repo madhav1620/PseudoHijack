@@ -313,6 +313,12 @@ void RunPHRowTest(UWorld* World)
             break; // Let the shared interact action return to idle between X and E.
         case 20: Key(EKeys::E,true); break;
         case 21:
+            Check(TEXT("ReportRecord"),M.Record.Revision==3 && M.Record.Decisions.Num()==1 &&
+                M.Record.Evidence.Num()==4 && M.Record.Approach()==M.Route &&
+                M.Record.Decisions[0].Challenges==1 && M.Record.Decisions[0].bTimedOut==Silent &&
+                M.Record.Evidence[0].Kind==TEXT("Heard") && M.Record.Evidence[1].Source==TEXT("Tara") &&
+                M.Record.Evidence[2].Source==TEXT("Leela") && M.Record.Evidence[3].Source==TEXT("Joseph") &&
+                M.Record.Evidence[3].Prompt.IsNone()!=Leading);
             if (Catch || Spill) Check(TEXT("RouteRecorded"),M.Route==(Catch ? EPHPath::Timed : EPHPath::Spill));
             Check(TEXT("Report"),M.Beat==EPHBeat::Report && M.Retries==1); Shot(TEXT("Report")); break;
         case 22:

@@ -37,10 +37,18 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
     ResetApproach();
     if (Record.Question!=EPHQuestion::Unasked)
     {
-        Route=Story->ReportPath;
-        Retries=Story->ReportRetries;
-        Beat=EPHBeat::Report;
+        ShowReport();
     }
+}
+
+void FPHRowEight::ShowReport()
+{
+    // The recap itself presents all three statements, even after a skip or level reload.
+    Story->RecordAccounts(Record.SceneInstance);
+    Record=Story->GetSnapshot();
+    Route=Record.Approach();
+    Retries=Record.Decisions[0].Challenges;
+    Beat=EPHBeat::Report;
 }
 
 void FPHRowEight::ResetApproach()
@@ -291,7 +299,7 @@ void FPHRowEight::Use()
 {
     if (Beat==EPHBeat::Testimony)
     {
-        if (++Speaker>=3) { EndConversation(); Beat=EPHBeat::Report; }
+        if (++Speaker>=3) { EndConversation(); ShowReport(); }
         else React();
         return;
     }
@@ -325,11 +333,9 @@ void FPHRowEight::Use()
 void FPHRowEight::Answer(EPHQuestion Choice,bool Timeout)
 {
     if (Beat!=EPHBeat::Question) return;
-    const auto Commit=Timeout ? Story->ExpireQuestion(Record.SceneInstance) : Story->AskTara(Record.SceneInstance,Choice);
+    const auto Commit=Story->CommitQuestion(Record.SceneInstance,Choice,Timeout,Route,Retries);
     if (Commit!=EPHCommit::Applied) return;
     Record=Story->GetSnapshot();
-    Story->ReportPath=Route;
-    Story->ReportRetries=Retries;
     Beat=EPHBeat::Testimony;
     Speaker=0;
     React();

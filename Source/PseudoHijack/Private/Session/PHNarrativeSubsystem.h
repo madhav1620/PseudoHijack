@@ -5,8 +5,6 @@
 #include "Story/PHStory.h"
 #include "PHNarrativeSubsystem.generated.h"
 
-enum class EPHPath;
-
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPHStoryEvent, const FPHStorySnapshot&, Snapshot);
 
 UCLASS()
@@ -17,9 +15,10 @@ class UPHNarrativeSubsystem : public UGameInstanceSubsystem
 public:
     void EnterCabin();
     bool bDrills=false;
-    // Report-only values survive level travel and never affect story decisions.
-    EPHPath ReportPath{};
-    int32 ReportRetries=0;
+    EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut,
+        EPHPath Route=EPHPath::None,int32 Challenges=0);
+    EPHCommit RecordAccounts(FGuid Instance);
+    EPHCommit CommitDecision(FGuid Instance,const FPHDecisionRecord& Decision);
     void ReplayPrototype();
     virtual void Deinitialize() override;
 
@@ -45,7 +44,6 @@ public:
     FPHStoryEvent SceneRestored;
 
 private:
-    EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut);
     void Publish(FPHStoryEvent& Event);
     TArray<FPHStorySnapshot> CompletedPrototypes;
     FPHStory Story;

@@ -10,8 +10,6 @@ void UPHNarrativeSubsystem::ReplayPrototype()
 {
     if (bPublishing || Story.Read().Question==EPHQuestion::Unasked) return;
     CompletedPrototypes.Add(Story.Read());
-    ReportPath={};
-    ReportRetries=0;
     Story=FPHStory();
 }
 
@@ -35,14 +33,14 @@ EPHCommit UPHNarrativeSubsystem::ExpireQuestion(FGuid SceneInstance)
     return CommitQuestion(SceneInstance, EPHQuestion::Open, true);
 }
 
-EPHCommit UPHNarrativeSubsystem::CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut)
+EPHCommit UPHNarrativeSubsystem::CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut, EPHPath Route, int32 Challenges)
 {
     check(IsInGameThread());
     if (bPublishing)
     {
         return EPHCommit::Busy;
     }
-    const EPHCommit Result = Story.AskTara(SceneInstance, Question, bTimedOut);
+    const EPHCommit Result = Story.AskTara(SceneInstance, Question, bTimedOut, Route, Challenges);
     if (Result == EPHCommit::Applied)
     {
         Publish(DecisionCommitted);
@@ -66,6 +64,24 @@ EPHCommit UPHNarrativeSubsystem::RecordBell(FGuid SceneInstance)
     {
         Publish(EvidenceRecorded);
     }
+    return Result;
+}
+
+EPHCommit UPHNarrativeSubsystem::RecordAccounts(FGuid Instance)
+{
+    check(IsInGameThread());
+    if (bPublishing) return EPHCommit::Busy;
+    const auto Result=Story.RecordAccounts(Instance);
+    if (Result==EPHCommit::Applied) Publish(EvidenceRecorded);
+    return Result;
+}
+
+EPHCommit UPHNarrativeSubsystem::CommitDecision(FGuid Instance,const FPHDecisionRecord& Decision)
+{
+    check(IsInGameThread());
+    if (bPublishing) return EPHCommit::Busy;
+    const auto Result=Story.Commit(Instance,Decision);
+    if (Result==EPHCommit::Applied) Publish(DecisionCommitted);
     return Result;
 }
 

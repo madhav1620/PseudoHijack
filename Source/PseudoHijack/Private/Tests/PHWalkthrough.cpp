@@ -108,7 +108,7 @@ void RunPHWalkthrough(UWorld* World)
             if (Check(TEXT("Witness"),M.Beat==EPHBeat::Testimony && M.Speaker==Step-12)) Press(EKeys::E);
             break;
         case 15:
-            if (!Check(TEXT("FieldNotes"),M.Beat==EPHBeat::Report && M.Record.Revision==2 &&
+            if (!Check(TEXT("FieldNotes"),M.Beat==EPHBeat::Report && M.Record.Revision==3 && M.Record.Decisions.Num()==1 && M.Record.Evidence.Num()==4 &&
                 M.Record.Question==(Blend ? EPHQuestion::Lead : EPHQuestion::Open))) return;
             if (!Rear) { Press(Blend ? EKeys::R : EKeys::F2); return; }
             UE_LOG(LogTemp,Display,TEXT("PHWalkthrough: PASS"));
