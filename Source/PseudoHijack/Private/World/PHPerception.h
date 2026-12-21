@@ -9,7 +9,7 @@ struct FPHPerception
 {
     float Suspicion=0, Recognition=0, SoundTime=0;
     EPHNotice Notice=EPHNotice::Calm;
-    bool bKnown=false;
+    bool bKnown=false, bSawTarget=false, bHeardStep=false;
     static bool Clear(UWorld* World,const AActor* Target,FVector Eye,FVector Point);
     static bool InView(FVector Eye,FVector Forward,FVector Point);
     void Update(float Dt,bool Sight,bool Footstep,const FPHDisguise& Clothes,bool Sprint);

@@ -80,6 +80,13 @@ USkeletalMeshComponent* APHGameMode::AddRole(AActor* Rig,FName Name,FVector Poin
     return Mesh;
 }
 
+void APHGameMode::SetGuardGait(USkeletalMeshComponent* Guard,float Speed,bool ChangeClip) const
+{
+    const bool Moving=Speed>0;
+    if (ChangeClip) Guard->PlayAnimation(Motions.FindChecked(Moving ? TEXT("Arjun_Walk") : TEXT("Arjun_Idle")),true);
+    Guard->SetPlayRate(Moving ? Speed/100.34f : 1.f);
+}
+
 void APHGameMode::FillSeats(AActor* Rig,const TArray<FVector>& Seats)
 {
     TArray<UInstancedStaticMeshComponent*> Batches;

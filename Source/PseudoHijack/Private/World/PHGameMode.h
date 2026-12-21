@@ -16,6 +16,7 @@ public:
     virtual void StartPlay() override;
     class USkeletalMeshComponent* AddRole(AActor* Rig,FName Name,FVector Point,double Yaw,bool Walking=false);
 
+    void SetGuardGait(USkeletalMeshComponent* Guard,float Speed,bool ChangeClip) const;
 private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Modules;
     UPROPERTY() TMap<FName,TObjectPtr<class USkeletalMesh>> Roles;

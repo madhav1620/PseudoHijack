@@ -16,13 +16,14 @@ void RunPHRowTest(UWorld* World)
     auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
 
     auto* Story=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    const bool GuardTest=FParse::Param(FCommandLine::Get(),TEXT("PHGuard"));
     const bool Rear=FParse::Param(FCommandLine::Get(),TEXT("PHRear"));
     const bool Blend=FParse::Param(FCommandLine::Get(),TEXT("PHBlend"));
     const bool Leading=FParse::Param(FCommandLine::Get(),TEXT("PHLead"));
     const bool Silent=FParse::Param(FCommandLine::Get(),TEXT("PHSilent"));
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
-        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f]() mutable
+        [=,Stage=0,Passed=true,Last=EKeys::Invalid,Wait=0,Peak=0.f,Tasks=0]() mutable
     {
         auto& M=Pawn->Mission;
         auto Check=[&](const TCHAR* Label,bool Ok)
@@ -91,7 +92,41 @@ void RunPHRowTest(UWorld* World)
             }
             Go(1250,-18);
             break;
-        case 2: Check(TEXT("Sight"),M.FaizSense.Suspicion>0); break;
+        case 2:
+            Check(TEXT("Sight"),M.FaizSense.Suspicion>0);
+            if (GuardTest)
+            {
+                Check(TEXT("Investigate"),M.Patrol.Task==EPHGuardTask::Investigate && M.Patrol.Speed>0);
+                Go(1370,-18);
+                PC->SetControlRotation(FRotator(-12,110,0));
+                Stage=100;
+            }
+            break;
+        case 100:
+        {
+            const auto& G=M.Patrol;
+            if (G.Task==EPHGuardTask::Signal && !(Tasks&1))
+            {
+                Check(TEXT("Communication"),G.Signals==1 && M.Listeners!=0);
+                Shot(TEXT("Warning"));
+                Tasks|=1;
+            }
+            if (G.Task==EPHGuardTask::Search && !(Tasks&2))
+            {
+                Check(TEXT("LastCue"),FMath::Abs(G.LastCue.X-1250)<2 && G.LastCue.Y<0 && G.Speed==0);
+                Shot(TEXT("Search"));
+                Tasks|=2;
+            }
+            if (G.Task==EPHGuardTask::Return) Tasks|=4;
+            if (G.Task==EPHGuardTask::Patrol && G.Position.Y<200 && Tasks==7) Tasks|=8;
+            if (G.Task==EPHGuardTask::Patrol && Tasks==15 && G.Position.Y>320) Tasks|=16;
+            if (++Wait<55 && Tasks!=31) { --Stage; break; }
+            Check(TEXT("Recovery"),Tasks==31 && M.Listeners==0 && M.Retries==0 &&
+                G.Signals==1 && M.FaizSense.Notice==EPHNotice::Calm && Story->GetSnapshot().Revision==1);
+            UE_LOG(LogTemp,Display,TEXT("PHGuardTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+            break;
+        }
         case 3:
             Check(TEXT("Retry"),M.Retries==1 && Pawn->GetActorLocation().X>1300 && Story->GetSnapshot().Revision==1);
             if (Rear) Go(2015,-18);
@@ -116,7 +151,11 @@ void RunPHRowTest(UWorld* World)
                 Go(1340,215);
             }
             break;
-        case 8: if (Rear) Go(1340,-18); break;
+        case 8: if (Rear)
+            {
+                Check(TEXT("Diverted"),M.Patrol.Task==EPHGuardTask::Diverted && M.Patrol.Signals==0);
+                Go(1340,-18);
+            } break;
         case 9: Go(1200,-18); break;
         case 10: Go(1125,-18); break;
         case 11:

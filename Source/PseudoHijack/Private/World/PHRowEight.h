@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Story/PHStory.h"
 #include "World/PHPerception.h"
+#include "World/PHGuard.h"
 
 class APHCharacter;
 class UPHNarrativeSubsystem;
@@ -33,6 +34,8 @@ struct FPHRowEight
     FPHStorySnapshot Record;
     float Remaining=0,Window=0;
     FPHPerception FaizSense;
+    FPHGuard Patrol;
+    int32 Listeners=0;
     bool bUntimed=false,bGroup=false,bRear=false;
     int32 Retries=0,Speaker=0;
 
@@ -44,6 +47,12 @@ private:
     float Clock=0,Warning=0;
     bool bBell=false,bRight=false;
     void ResetApproach();
+    void UpdateGuard(float Dt,bool CanSee);
+    void PoseGuard(float Speed);
+    void WarnCabin();
+    bool bGuardMoving=false;
+    float AlertTime=0;
+    TWeakObjectPtr<UAudioComponent> WarningSound;
     void SoundBell();
     void BuildFigures(AActor* Rig);
     TWeakObjectPtr<class USkeletalMeshComponent> Face;

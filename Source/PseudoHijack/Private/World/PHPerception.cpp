@@ -15,6 +15,8 @@ bool FPHPerception::InView(FVector Eye,FVector Forward,FVector Point)
 
 void FPHPerception::Update(float Dt,bool Sight,bool Footstep,const FPHDisguise& Clothes,bool Sprint)
 {
+    bSawTarget=Sight;
+    bHeardStep=Footstep;
     Recognition=FMath::Max(0.f,Recognition-Dt);
     SoundTime=FMath::Max(0.f,SoundTime-Dt);
     bKnown=Recognition>0;
