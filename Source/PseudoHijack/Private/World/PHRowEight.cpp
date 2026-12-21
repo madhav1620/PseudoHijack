@@ -56,6 +56,9 @@ void FPHRowEight::ResetApproach()
     Figures[WalkerA]->SetVisibility(false,true);
     Figures[WalkerB]->SetVisibility(false,true);
     Patrol={};
+    Reports=0;
+    ReportDelay=ReportCooldown=ReportFlash=0;
+    Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->ResetPassengers();
     AlertTime=0;
     Listeners=0;
     if (WarningSound.IsValid()) WarningSound->Stop();
@@ -68,7 +71,7 @@ void FPHRowEight::PoseGuard(float Speed)
 {
     auto* Mesh=CastChecked<USkeletalMeshComponent>(Figures[Faiz].Get());
     Mesh->SetRelativeLocationAndRotation(Patrol.Position,FRotator(0,Patrol.Yaw,0));
-    Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->SetGuardGait(Mesh,Speed,bGuardMoving!=(Speed>0));
+    Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->SetGait(Mesh,Speed,bGuardMoving!=(Speed>0));
     bGuardMoving=Speed>0;
 }
 
@@ -77,6 +80,7 @@ void FPHRowEight::WarnCabin()
     AlertTime=2.f;
     Listeners=0;
     const FVector Mouth=Patrol.Position+FVector(0,0,157);
+    Pawn->GetWorld()->GetAuthGameMode<APHGameMode>()->StartlePassengers(Pawn,Mouth);
     for (int I : {Crew,Joseph})
     {
         const FVector Ear=Figures[I]->GetComponentLocation()+FVector(0,0,155);
@@ -102,11 +106,40 @@ void FPHRowEight::WarnCabin()
     if (WarningSound.IsValid()) WarningSound->FadeOut(.5f,0);
 }
 
+void FPHRowEight::WitnessSprint(FVector Eye,FVector Sighting)
+{
+    if (Beat!=EPHBeat::Approach || Window>0 || bGroup || ReportCooldown>0 || ReportDelay>0) return;
+    // One passenger calls attention to a location. No continuous tracking after contact.
+    Reporter=Eye;
+    ReportPoint=Sighting;
+    ReportDelay=.55f;
+}
+
 void FPHRowEight::UpdateGuard(float Dt,bool CanSee)
 {
     const FVector Eye=Patrol.Position+FVector(0,0,159);
     Pawn->Observe(FaizSense,Dt,Eye,Figures[Faiz]->GetForwardVector(),CanSee);
     TOptional<FVector> Cue;
+    ReportCooldown=FMath::Max(0.f,ReportCooldown-Dt);
+    ReportFlash=FMath::Max(0.f,ReportFlash-Dt);
+    if (ReportDelay>0)
+    {
+        ReportDelay=FMath::Max(0.f,ReportDelay-Dt);
+        if (Window>0 || bGroup || Pawn->IsCrouched() || Pawn->GetVelocity().Size2D()<=APHCharacter::WalkSpeed+30)
+            ReportDelay=0;
+        else if (ReportDelay==0)
+        {
+            ReportCooldown=6.f;
+            if (FVector::DistSquared(Eye,Reporter)<FMath::Square(620.) &&
+                FPHPerception::Clear(Pawn->GetWorld(),Pawn,Reporter,Eye))
+            {
+                Cue=ReportPoint;
+                ++Reports;
+                ReportFlash=1.6f;
+            }
+        }
+    }
+    // First-hand evidence supersedes a delayed report.
     if (FaizSense.bSawTarget || FaizSense.bHeardStep) Cue=Pawn->GetActorLocation();
     const int Previous=Patrol.Signals;
     Patrol.Step(Dt,Cue,Window>0);
@@ -152,6 +185,33 @@ bool FPHRowEight::NearTara() const
             FCollisionQueryParams(NAME_None,false,Pawn));
 }
 
+void FPHRowEight::UpdateGroup(bool Joining)
+{
+    const FVector P=Pawn->GetActorLocation();
+    // Stagger the returnees behind the marshal. Fall into single file at row eight
+    // so the lead walker cannot clip Tara, Joseph or the bag.
+    const double Space=FMath::SmoothStep(1110.,1340.,P.X);
+    const float Speed=-Pawn->GetVelocity().X;
+    auto* Mode=Pawn->GetWorld()->GetAuthGameMode<APHGameMode>();
+    for (int J=0; J<2; ++J)
+    {
+        auto* Walker=CastChecked<USkeletalMeshComponent>(Figures[WalkerA+J].Get());
+        const FVector Slot(P.X+78*(J+1),-18+(J ? -54 : 54)*Space,0);
+        Walker->SetRelativeLocation(Slot);
+        const float Pace=FMath::Abs(Speed)>2 ? Speed : 0;
+        Mode->SetGait(Walker,Pace,Joining || bWalking[J]!=(Pace!=0),J==1);
+        bWalking[J]=Pace!=0;
+    }
+}
+
+bool FPHRowEight::GroupClear() const
+{
+    if (!bGroup) return false;
+    const FVector A=Figures[WalkerA]->GetComponentLocation(), B=Figures[WalkerB]->GetComponentLocation();
+    return A.X-Pawn->GetActorLocation().X>=70 && B.X-A.X>=70 &&
+        FMath::Abs(A.Y+18)<60 && FMath::Abs(B.Y+18)<60;
+}
+
 void FPHRowEight::Tick(float Dt)
 {
     Clock+=Dt;
@@ -183,16 +243,7 @@ void FPHRowEight::Tick(float Dt)
         Figures[WalkerA]->SetVisibility(false,true);
         Figures[WalkerB]->SetVisibility(false,true);
     }
-    if (bGroup)
-    {
-        for (int I : {WalkerA,WalkerB})
-        {
-            auto* Walker=CastChecked<USkeletalMeshComponent>(Figures[I].Get());
-            const float Speed=-Pawn->GetVelocity().X;
-            Walker->SetPlayRate(Speed/(I==WalkerA ? 100.34f : 95.f));
-            Walker->SetRelativeLocation(I==WalkerA ? FVector(P.X-40,50,0) : FVector(P.X+20,-82,0));
-        }
-    }
+    if (bGroup) UpdateGroup(false);
     const bool Crossing=P.X<1520 && P.X>1180 && P.Y>98 && P.Y<350;
     const bool Left=P.X<1300 && P.X>1085 && P.Y<=98;
     const bool Hidden=Window>0 || (Left && (Pawn->IsCrouched() || bGroup));
@@ -227,6 +278,7 @@ void FPHRowEight::Use()
         Pawn->GetCharacterMovement()->StopMovementImmediately();
         Pawn->ConsumeMovementInputVector();
         Pawn->GetController()->SetControlRotation(FRotator(-10,180,0));
+        ReportDelay=ReportFlash=0;
         PoseGuard(0);
         if (WarningSound.IsValid()) WarningSound->Stop();
         Beat=EPHBeat::Question;
@@ -240,6 +292,7 @@ void FPHRowEight::Use()
     else if (P.Y<90 && P.X>=1300 && P.X<1480 && !Pawn->IsCrouched() && !bRight)
     {
         bGroup=!bGroup;
+        if (bGroup) UpdateGroup(true);
         Figures[WalkerA]->SetVisibility(bGroup,true);
         Figures[WalkerB]->SetVisibility(bGroup,true);
     }
@@ -293,6 +346,8 @@ const TCHAR* FPHRowEight::RouteName() const
 FString FPHRowEight::Hint() const
 {
     const FVector P=Pawn->GetActorLocation();
+    if (ReportDelay>0) return TEXT("A passenger noticed you. Slow down to avoid a report.");
+    if (ReportFlash>0) return TEXT("A passenger called out your last position.");
     if (NearTara()) return TEXT("E / X     Speak to Tara in gold");
     if (Window>0) return TEXT("Cross to the left aisle at row 10. Reach Tara at 08.");
     if (bRear && P.Y>350 && P.X>1200 && P.X<1640) return TEXT("E / X     Signal a distraction, then cross");

@@ -36,6 +36,10 @@ struct FPHRowEight
     FPHPerception FaizSense;
     FPHGuard Patrol;
     int32 Listeners=0;
+    void WitnessSprint(FVector Eye,FVector Sighting);
+    float ReportDelay=0, ReportFlash=0;
+    int32 Reports=0;
+    bool GroupClear() const;
     bool bUntimed=false,bGroup=false,bRear=false;
     int32 Retries=0,Speaker=0;
 
@@ -50,6 +54,10 @@ private:
     void UpdateGuard(float Dt,bool CanSee);
     void PoseGuard(float Speed);
     void WarnCabin();
+    void UpdateGroup(bool Joining);
+    bool bWalking[2]={true,true};
+    FVector Reporter=FVector::ZeroVector, ReportPoint=FVector::ZeroVector;
+    float ReportCooldown=0;
     bool bGuardMoving=false;
     float AlertTime=0;
     TWeakObjectPtr<UAudioComponent> WarningSound;

@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "World/PHCharacter.h"
+#include "World/PHGameMode.h"
 #include "World/PHInteractable.h"
 #include "World/PHInventory.h"
 #include "Session/PHNarrativeSubsystem.h"
@@ -16,6 +17,7 @@ void RunPHRowTest(UWorld* World)
     auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
 
     auto* Story=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    const bool CrowdTest=FParse::Param(FCommandLine::Get(),TEXT("PHCrowd"));
     const bool GuardTest=FParse::Param(FCommandLine::Get(),TEXT("PHGuard"));
     const bool Rear=FParse::Param(FCommandLine::Get(),TEXT("PHRear"));
     const bool Blend=FParse::Param(FCommandLine::Get(),TEXT("PHBlend"));
@@ -90,6 +92,15 @@ void RunPHRowTest(UWorld* World)
                 Watch.Update(.2f,true,false,Shirt,false);
                 Check(TEXT("EscortCue"),Watch.Suspicion<Fresh.Suspicion);
             }
+            if (CrowdTest)
+            {
+                Go(2015,-18);
+                Go(2015,466);
+                Go(1340,466);
+                PC->SetControlRotation(FRotator(-12,0,0));
+                Stage=107;
+                break;
+            }
             Go(1250,-18);
             break;
         case 2:
@@ -102,12 +113,47 @@ void RunPHRowTest(UWorld* World)
                 Stage=100;
             }
             break;
+        case 107:
+            Key(EKeys::LeftShift,true);
+            Key(EKeys::W,true);
+            Last=EKeys::Invalid;
+            break;
+        case 108:
+            Check(TEXT("EarlyWarning"),M.ReportDelay>0);
+            Key(EKeys::W,false);
+            Key(EKeys::LeftShift,false);
+            break;
+        case 109:
+            Check(TEXT("Cancelled"),M.ReportDelay==0 && M.Reports==0);
+            Go(1340,466);
+            break;
+        case 110:
+            Key(EKeys::LeftShift,true);
+            Key(EKeys::W,true);
+            Last=EKeys::Invalid;
+            break;
+        case 111:
+            Check(TEXT("Witness"),M.ReportDelay>0 && M.Reports==0);
+            Shot(TEXT("Witness"));
+            break;
+        case 112:
+            Key(EKeys::W,false);
+            Key(EKeys::LeftShift,false);
+            Check(TEXT("ReportSent"),M.Reports==1 && M.ReportFlash>0 && M.Retries==0);
+            break;
+        case 113:
+            Check(TEXT("ReportOnce"),M.Reports==1 && M.ReportDelay==0 && Story->GetSnapshot().Revision==1);
+            UE_LOG(LogTemp,Display,TEXT("PHCrowdTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
+            FPlatformMisc::RequestExitWithStatus(false,Passed?0:1);
+            break;
         case 100:
         {
             const auto& G=M.Patrol;
             if (G.Task==EPHGuardTask::Signal && !(Tasks&1))
             {
                 Check(TEXT("Communication"),G.Signals==1 && M.Listeners!=0);
+                const int Count=World->GetAuthGameMode<APHGameMode>()->AlarmedSeats();
+                Check(TEXT("LocalPanic"),Count>0 && Count<60 && M.Reports==0);
                 Shot(TEXT("Warning"));
                 Tasks|=1;
             }
@@ -121,6 +167,7 @@ void RunPHRowTest(UWorld* World)
             if (G.Task==EPHGuardTask::Patrol && G.Position.Y<200 && Tasks==7) Tasks|=8;
             if (G.Task==EPHGuardTask::Patrol && Tasks==15 && G.Position.Y>320) Tasks|=16;
             if (++Wait<55 && Tasks!=31) { --Stage; break; }
+            Check(TEXT("Calmed"),World->GetAuthGameMode<APHGameMode>()->AlarmedSeats()==0);
             Check(TEXT("Recovery"),Tasks==31 && M.Listeners==0 && M.Retries==0 &&
                 G.Signals==1 && M.FaizSense.Notice==EPHNotice::Calm && Story->GetSnapshot().Revision==1);
             UE_LOG(LogTemp,Display,TEXT("PHGuardTest: %s"),Passed?TEXT("PASS"):TEXT("FAIL"));
@@ -159,6 +206,7 @@ void RunPHRowTest(UWorld* World)
         case 9: Go(1200,-18); break;
         case 10: Go(1125,-18); break;
         case 11:
+            if (Blend) Check(TEXT("Queue"),M.GroupClear() && !M.Reports);
             Check(TEXT("Path"),M.Retries==1 && M.Route==(Rear ? EPHPath::Rear : Blend ? EPHPath::Group : EPHPath::Low));
             Shot(TEXT("Approach"));
             Key(EKeys::E,true);

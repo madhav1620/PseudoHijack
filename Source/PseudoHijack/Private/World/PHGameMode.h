@@ -16,7 +16,10 @@ public:
     virtual void StartPlay() override;
     class USkeletalMeshComponent* AddRole(AActor* Rig,FName Name,FVector Point,double Yaw,bool Walking=false);
 
-    void SetGuardGait(USkeletalMeshComponent* Guard,float Speed,bool ChangeClip) const;
+    void SetGait(USkeletalMeshComponent* Mesh,float Speed,bool ChangeClip,bool Female=false) const;
+    void StartlePassengers(const AActor* Player,FVector Source);
+    void ResetPassengers();
+    int32 AlarmedSeats() const;
 private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Modules;
     UPROPERTY() TMap<FName,TObjectPtr<class USkeletalMesh>> Roles;
@@ -27,6 +30,10 @@ private:
         int32 Index;
         FTransform Rest;
         float Offset;
+        TWeakObjectPtr<UInstancedStaticMeshComponent> Body;
+        int32 BodyIndex;
+        int32 Routine;
+        float Alarm=0, Flinch=0, Attention=0, WatchYaw=0, Focus=0;
         bool Moving=false;
     };
     TArray<FGlance> Heads;

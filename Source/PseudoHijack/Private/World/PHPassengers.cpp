@@ -1,5 +1,6 @@
 #include "World/PHGameMode.h"
 #include "World/PHAisle.h"
+#include "World/PHCharacter.h"
 #include "Animation/AnimSequence.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -80,11 +81,16 @@ USkeletalMeshComponent* APHGameMode::AddRole(AActor* Rig,FName Name,FVector Poin
     return Mesh;
 }
 
-void APHGameMode::SetGuardGait(USkeletalMeshComponent* Guard,float Speed,bool ChangeClip) const
+void APHGameMode::SetGait(USkeletalMeshComponent* Mesh,float Speed,bool ChangeClip,bool Female) const
 {
-    const bool Moving=Speed>0;
-    if (ChangeClip) Guard->PlayAnimation(Motions.FindChecked(Moving ? TEXT("Arjun_Walk") : TEXT("Arjun_Idle")),true);
-    Guard->SetPlayRate(Moving ? Speed/100.34f : 1.f);
+    const bool Moving=Speed!=0;
+    if (ChangeClip)
+    {
+        const FName Clip=Moving ? (Female ? TEXT("Meera_Walk") : TEXT("Arjun_Walk"))
+                               : (Female ? TEXT("Meera_Idle") : TEXT("Arjun_Idle"));
+        Mesh->PlayAnimation(Motions.FindChecked(Clip),true);
+    }
+    Mesh->SetPlayRate(Moving ? Speed/(Female ? 95.f : 100.34f) : 1.f);
 }
 
 void APHGameMode::FillSeats(AActor* Rig,const TArray<FVector>& Seats)
@@ -131,34 +137,97 @@ void APHGameMode::FillSeats(AActor* Rig,const TArray<FVector>& Seats)
             Batch->SetCustomDataValue(I,2,Tint.B,false);
             return I;
         };
-        Add(Body,FTransform(FQuat::Identity,Seat,Scale));
+        const int BodyIndex=Add(Body,FTransform(FQuat::Identity,Seat,Scale));
         const FRotator Look(Body==2 ? -23.f : Rand.FRandRange(-12.f,3.f),Rand.FRandRange(-16.f,16.f),0);
         const FTransform Rest(Look,Seat+FVector(0,0,133*Scale.Z),Scale);
         const int Index=Add(Bodies+Face,Rest);
-        Heads.Add(FGlance{Batches[Bodies+Face],Index,Rest,static_cast<float>(Rand.FRandRange(0.,60.))});
+        Heads.Add(FGlance{Batches[Bodies+Face],Index,Rest,static_cast<float>(Rand.FRandRange(0.,60.)),
+            Batches[Body],BodyIndex,Body});
     }
     for (auto* Batch : Batches) Batch->RegisterComponent();
     UE_LOG(LogTemp,Display,TEXT("PHCrowd %d passengers across %d seats in %d batches"),Heads.Num(),Seats.Num(),Batches.Num());
     GetWorldTimerManager().SetTimer(GlanceTimer,this,&APHGameMode::Glance,.08f,true);
 }
 
+void APHGameMode::ResetPassengers()
+{
+    for (auto& H : Heads) H.Alarm=H.Attention=H.WatchYaw=H.Focus=0;
+}
+
+int32 APHGameMode::AlarmedSeats() const
+{
+    int32 Count=0;
+    for (const auto& H : Heads) if (H.Alarm>0) ++Count;
+    return Count;
+}
+
+void APHGameMode::StartlePassengers(const AActor* Player,FVector Source)
+{
+    for (auto& H : Heads)
+    {
+        const FVector Ear=H.Rest.GetLocation()+FVector(0,0,14);
+        if (FVector::DistSquared(Source,Ear)<FMath::Square(480.) &&
+            FPHPerception::Clear(GetWorld(),Player,Source,Ear))
+        {
+            H.Alarm=1.4f+FMath::Fmod(H.Offset,1.7f);
+            H.Attention=0;
+        }
+    }
+}
+
 void APHGameMode::Glance()
 {
     auto* PC=GetWorld()->GetFirstPlayerController();
-    if (!PC || !PC->GetPawn()) return;
-    const FVector Origin=PC->GetPawn()->GetActorLocation();
-    TArray<UInstancedStaticMeshComponent*,TInlineAllocator<Faces>> Dirty;
+    auto* Player=PC ? Cast<APHCharacter>(PC->GetPawn()) : nullptr;
+    if (!Player) return;
+    const FVector Origin=Player->GetActorLocation();
+    auto& M=Player->Mission;
+    const bool Sprint=M.Beat==EPHBeat::Approach && !M.bGroup && M.Window<=0 && !Player->IsCrouched() &&
+        Player->GetVelocity().Size2D()>APHCharacter::WalkSpeed+30;
+    const FVector Chest=Origin+FVector(0,0,37);
+    TArray<UInstancedStaticMeshComponent*,TInlineAllocator<Faces+Bodies>> Dirty;
     for (auto& H : Heads)
     {
         auto* Batch=H.Batch.Get();
-        if (!Batch) continue;
-        const double Weight=FMath::Clamp((560.-FVector::Distance(Origin,H.Rest.GetLocation()))/220.,0.,1.);
-        if (!H.Moving && !Weight) continue;
-        H.Moving=Weight>0;
+        auto* Body=H.Body.Get();
+        if (!Batch || !Body) continue;
+        const FVector Neck=H.Rest.GetLocation();
+        const double Distance=FVector::Distance(Origin,Neck);
+        const double Weight=FMath::Clamp((560.-Distance)/220.,0.,1.);
+        const float Previous=H.Flinch;
+        H.Alarm=FMath::Max(0.f,H.Alarm-.08f);
+        H.Flinch=FMath::FInterpConstantTo(Previous,H.Alarm>0 ? 1.f : 0.f,.08f,H.Alarm>0 ? 4.f : 1.5f);
+        H.Attention=FMath::Max(0.f,H.Attention-.08f);
+        if (!H.Moving && !Weight && !Previous && !H.Flinch) continue;
+        H.Moving=Weight>0 || H.Flinch>0;
         const double T=GetWorld()->GetTimeSeconds()+H.Offset;
-        FTransform Pose=H.Rest;
-        Pose.SetRotation(H.Rest.GetRotation()*FRotator(2*Weight*FMath::Sin(T*1.3),
-            9*Weight*FMath::Sin(.76*T)*FMath::Sin(.31*T),0).Quaternion());
+        const FVector Eye=Neck+FVector(5,0,14);
+        if (Sprint && !H.Alarm && Distance<295 && Chest.X>=Eye.X &&
+            FPHPerception::Clear(GetWorld(),Player,Eye,Chest))
+        {
+            H.Attention=1.2f;
+            H.WatchYaw=FMath::Clamp(float((Chest-Eye).Rotation().Yaw),-60.f,60.f);
+            M.WitnessSprint(Eye,Origin);
+        }
+
+        // Reading, resting, checking the aisle or watching the window.
+        const double Cycle=.5+.5*FMath::Sin(T*.67);
+        const double Side=Neck.Y<0 || (Neck.Y>200 && Neck.Y<400) ? 1. : -1.;
+        const double Pitch=H.Routine==2 ? 16*FMath::Pow(Cycle,5.) : H.Routine==0 ? -12*Cycle : 2*FMath::Sin(T*1.3);
+        const double Yaw=H.Routine==1 ? Side*28*Cycle : H.Routine==3 ? -Side*19*Cycle : 7*FMath::Sin(.76*T);
+        H.Focus=FMath::FInterpConstantTo(H.Focus,H.Attention>0 ? 1.f : 0.f,.08f,3.f);
+        const double Look=H.Focus*Weight;
+        FRotator Facing=H.Rest.Rotator();
+        Facing.Pitch=FMath::Lerp(Facing.Pitch+Weight*Pitch,-4.,Look)-25*H.Flinch;
+        Facing.Yaw=FMath::Lerp(Facing.Yaw+Weight*Yaw,double(H.WatchYaw),Look);
+        const FVector Floor(Neck.X,Neck.Y,0);
+        const FQuat Brace=FRotator(-4*H.Flinch,0,0).Quaternion();
+        if (Previous!=H.Flinch)
+        {
+            Body->UpdateInstanceTransform(H.BodyIndex,FTransform(Brace,Floor,H.Rest.GetScale3D()),false,false,true);
+            Dirty.AddUnique(Body);
+        }
+        const FTransform Pose(Facing,Floor+Brace.RotateVector(Neck-Floor),H.Rest.GetScale3D());
         Batch->UpdateInstanceTransform(H.Index,Pose,false,false,true);
         Dirty.AddUnique(Batch);
     }
