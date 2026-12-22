@@ -16,6 +16,18 @@ The silent branch goes directly to TaraOpen.
 | JosephOpen | Yeh sawaal yaad hai. Hall mein bhi poochha tha. |
 | JosephLead | Yellow raincoat. Hall mein bhi yahi words the. |
 
+## Boarding and crash rehearsal
+
+Run `python ArtSource/Dialogue/voices.py --boarding` before the existing import command to generate the five temporary synthetic cues separately. The original witness timing table and dialogue CSV stay unchanged. The importer only creates missing speech assets.
+
+| Asset suffix | Speaker | Temporary reading |
+| --- | --- | --- |
+| PhoneTurn | Arjun | Main hata, toh phone bhi mud gaya. |
+| PenRequest | Joseph | Ek pen milega? |
+| PenThanks | Joseph | Thanks. Landing se pehle lauta doonga. |
+| CabinClaim | Faiz | Plane koi aur uda raha hai. |
+| CoatPrompt | Meera | Yellow raincoat waale ko dekha aapne? |
+
 ## Replace the temporary performance
 
 Keep each take separate. Match the final English subtitles to the approved script.

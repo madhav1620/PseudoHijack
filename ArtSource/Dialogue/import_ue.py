@@ -1,4 +1,4 @@
-"""Build the isolated seated witness mesh and the eight temporary speech assets."""
+"""Build the seated witness and temporary speech assets without overwriting takes."""
 import unreal as ue
 from pathlib import Path
 import json
@@ -30,7 +30,10 @@ def asset(file,dest):
         assert library.save_directory(dest,only_if_is_dirty=True)
     return library.load_asset(path)
 
-for name,line in json.loads((work/'cues.json').read_text()).items():
+cues=json.loads((work/'cues.json').read_text())
+if (work/'boarding_cues.json').exists():
+    cues.update(json.loads((work/'boarding_cues.json').read_text()))
+for name,line in cues.items():
     sound=asset(work/('VO_Temp_'+name+'.wav'),'/Game/Audio/VO/Scratch')
     assert isinstance(sound,ue.SoundWave)
     assert abs(sound.get_editor_property('duration')-line['duration'])<.01

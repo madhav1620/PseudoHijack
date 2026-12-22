@@ -33,6 +33,14 @@ lines=[
 ('LeelaLead','f2',46,'वो येलो रेनकोट? हाँ, मैंने वापस टू सी पे रखा था।'),
 ('JosephOpen','m2',33,'ये सवाल याद है। हॉल में भी पूछा था।'),
 ('JosephLead','m2',33,'येलो रेनकोट। हॉल में भी यही वर्ड्स थे।')]
+boarding='--boarding' in sys.argv
+if boarding:
+    lines=[
+        ('PhoneTurn','m3',40,'मैं हटा, तो फ़ोन भी मुड़ गया।'),
+        ('PenRequest','m2',33,'एक पेन मिलेगा?'),
+        ('PenThanks','m2',33,'थैंक्स। लैंडिंग से पहले लौटा दूँगा।'),
+        ('CabinClaim','m4',37,'प्लेन कोई और उड़ा रहा है।'),
+        ('CoatPrompt','f4',46,'येलो रेनकोट वाले को देखा आपने?')]
 results={}
 for name,voice,pitch,line in lines:
     audio=array.array('h')
@@ -48,6 +56,9 @@ for name,voice,pitch,line in lines:
         f.writeframes(audio.tobytes())
     results[name]=dict(duration=len(audio)/rate,phones=phones)
     print(name,round(len(audio)/rate,2),len(phones))
+if boarding:
+    (out/'boarding_cues.json').write_text(json.dumps(results))
+    sys.exit(0)
 (out/'cues.json').write_text(json.dumps(results))
 
 # Compact timing table for Tara only. Each sound has a jaw and rounding target.

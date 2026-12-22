@@ -14,14 +14,17 @@
 namespace
 {
     const FVector RowTenAnchor(1370,-18,94), Tara(1040,57,0);
-    enum EFigure { Witness, Crew, Joseph, Faiz, WalkerA, WalkerB };
+
 }
 
 void FPHRowEight::BuildFigures(AActor* Rig)
 {
     auto* Mode=Rig->GetWorld()->GetAuthGameMode<APHGameMode>();
     BuildBottle(Rig);
+    BuildTray(Rig);
     SeatWitness(Rig);
+    Traveller=Mode->AddRole(Rig,TEXT("Meera"),{2040,77,0},-75);
+    Traveller->SetVisibility(false,true);
     Figures.Add(Mode->AddRole(Rig,TEXT("Leela"),{983,-85,0},25));
     Figures.Add(Mode->AddRole(Rig,TEXT("Joseph"),{930,45,0},-15));
     Figures.Add(Mode->AddRole(Rig,TEXT("Faiz"),FPHGuard::Post,-90));
@@ -35,6 +38,9 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
     Story=Session;
     Story->StartCampaign();
     Record=Story->GetSnapshot();
+    Boarding=Story->Resume.Boarding;
+    for (auto* Part : Rig->GetComponentsByTag(USceneComponent::StaticClass(),TEXT("TaraBag")))
+        BagParts.Add(CastChecked<USceneComponent>(Part));
     BuildFigures(Rig);
     ResetApproach();
     if (Story->Resume.Prompt==TEXT("A") || Story->Resume.Anchor()==TEXT("Testimony"))
@@ -64,7 +70,16 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
         Retries=Story->Resume.Retries;
         Beat=EPHBeat::Approach;
     }
-    else StartOpening();
+    else
+    {
+#if WITH_DEV_AUTOMATION_TESTS
+        // Focused automation starts at the crash. The full walkthrough starts at boarding.
+        for (const TCHAR* Flag : {TEXT("PHRowReview"),TEXT("PHOpeningTest"),TEXT("PHInterventionTest"),
+            TEXT("PHCueTest"),TEXT("PHRowTest"),TEXT("PHSaveTest"),TEXT("PHStatementTest")})
+            if (FParse::Param(FCommandLine::Get(),Flag)) { StartOpening(); return; }
+#endif
+        BeginBoarding(Rig);
+    }
 }
 
 void FPHRowEight::ShowReport()
@@ -265,11 +280,24 @@ void FPHRowEight::Tick(float Dt)
 {
     if (Menu!=EPHMenu::Closed || Story->Restoring()) return;
     Clock+=Dt;
+    if (Beat==EPHBeat::Boarding || Beat==EPHBeat::Packet || Beat==EPHBeat::Coat)
+    {
+        TickBoarding(Dt);
+        return;
+    }
     TickConversation(Dt);
     if (Ring.IsValid() && Clock>=2.4f && Beat==EPHBeat::Intro) { Ring->Stop(); Ring.Reset(); }
     if (Beat==EPHBeat::Intro)
     {
-        if (!bBell && Clock>=1.1f) SoundBell();
+        if (Clock-Dt<1.f) CrashTray(Clock);
+        if (!bBell)
+        {
+            const float Fall=FMath::Clamp((Clock-.83f)/.27f,0.f,1.f);
+            DropBag(36.f*(1-Fall*Fall));
+            if (Clock>=1.1f) SoundBell();
+        }
+        if (Clock>=6.5 && CurrentLine!=CoatPrompt) PlayLine(CoatPrompt);
+        else if (Clock>=3.5 && Clock<6.5 && CurrentLine!=CabinClaim) PlayLine(CabinClaim);
         MoveOpeningCameras();
         if (Clock>=10 || !Opening.IsValid()) FinishOpening();
         return;
@@ -333,6 +361,11 @@ void FPHRowEight::ToggleMap()
 
 void FPHRowEight::Use()
 {
+    if (Beat==EPHBeat::Boarding || Beat==EPHBeat::Packet || Beat==EPHBeat::Coat)
+    {
+        UseBoarding();
+        return;
+    }
     if (Beat==EPHBeat::Statement) { Answer(2); return; }
     if (Map.Active())
     {

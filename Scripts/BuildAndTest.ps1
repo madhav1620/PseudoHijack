@@ -67,8 +67,8 @@ foreach ($file in 'Tara.csv','Tara.json','InkNotices.txt') {
     }
 }
 Test-Session RowReview $game @('-PHRowReview','-windowed','-ForceRes','-ResX=1920','-ResY=1080') 'PHRowReview: PASS'
-if (!(Select-String -Path "$logs\RowReview.log" -SimpleMatch -Pattern 'PHRow09 seats=10 arms=13 bays=2' -Quiet)) {
-    throw 'Sample row missing or incorrectly assembled'
+if (!(Select-String -Path "$logs\RowReview.log" -SimpleMatch -Pattern 'PHCabin seats=190 arms=248 bays=48' -Quiet)) {
+    throw 'Full cabin missing or incorrectly assembled'
 }
 $saveTest = @('-PHSaveTest',"-PHSaveID=$([guid]::NewGuid().ToString('N'))",'-windowed','-ResX=1280','-ResY=720')
 Test-Session SaveWrite $game $saveTest 'PHSaveTest: PASS'
@@ -103,5 +103,7 @@ foreach ($route in 'Low','Blend','Rear') {
     Test-Session "Row${route}Lead" $game ($options + '-PHLead') 'PHRowTest: PASS'
 }
 Test-Session RowSilent $game ($row + '-PHSilent' + '-PHTimedChoices') 'PHRowTest: PASS'
-Test-Session Walkthrough $game @('-PHWalkthrough','-UseFixedTimeStep','-FPS=30','-windowed','-ResX=1280','-ResY=720') 'PHWalkthrough: PASS'
+$chapter = @("-PHSaveID=$([guid]::NewGuid().ToString('N'))",'-windowed','-ResX=1920','-ResY=1080')
+Test-Session Walkthrough $game ($chapter + @('-PHWalkthrough','-UseFixedTimeStep','-FPS=30')) 'PHWalkthrough: PASS'
+Test-Session BoardingRead $game ($chapter + '-PHBoardingRead') 'PHBoardingRead: PASS'
 Write-Host "PASS: $game"

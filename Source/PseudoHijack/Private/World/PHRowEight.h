@@ -12,7 +12,7 @@ class APHCharacter;
 class UPHNarrativeSubsystem;
 class UAudioComponent;
 
-enum class EPHBeat { Intro, Approach, Question, Testimony, Report, Statement };
+enum class EPHBeat { Intro, Approach, Question, Testimony, Report, Statement, Boarding, Packet, Coat };
 enum class EPHMenu { Closed, Save, Load, Replay };
 struct FPHSlot
 {
@@ -44,7 +44,11 @@ struct FPHRowEight
     bool Asking() const { return Beat==EPHBeat::Testimony && CurrentLine>=0 && CurrentLine<2; }
     float MouthWeight() const;
     bool Active() const { return Pawn!=nullptr; }
-    bool Locked() const { return Active() && Beat!=EPHBeat::Approach; }
+    bool Locked() const { return Active() && Beat!=EPHBeat::Approach && Beat!=EPHBeat::Boarding; }
+    FPHBoarding Boarding;
+    FString BoardingHint() const;
+    FString BoardingCaption() const;
+    bool PhoneTracking() const { return PhoneTime>0; }
     FString Hint() const;
     FString Caption() const;
     const TCHAR* Account(int Index) const;
@@ -77,6 +81,21 @@ struct FPHRowEight
     int32 Retries=0,Speaker=0;
 
 private:
+    enum EFigure { Witness, Crew, Joseph, Faiz, WalkerA, WalkerB };
+    void BeginBoarding(AActor* Rig);
+    void TickBoarding(float Dt);
+    void UseBoarding();
+    void SaveBoarding();
+    void LeaveBoarding();
+    void DropBag(float Height);
+    void BuildTray(AActor* Rig);
+    void CrashTray(float Age);
+    TWeakObjectPtr<USceneComponent> ServiceTray;
+    TArray<TWeakObjectPtr<USceneComponent>> BagParts;
+    TWeakObjectPtr<USceneComponent> PhoneRig,Traveller,Packet,Pen;
+    enum ETempLine { PhoneTurn=8, PenRequest, PenThanks, CabinClaim, CoatPrompt };
+    float PhoneTime=0,ThanksTime=0;
+    bool AskedForPen=false;
     void StartOpening();
     void FinishOpening();
     void MoveOpeningCameras();

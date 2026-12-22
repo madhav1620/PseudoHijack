@@ -123,7 +123,9 @@ void APHGameMode::FillSeats(AActor* Rig,const TArray<FVector>& Seats)
     };
     for (const auto& Seat : Seats)
     {
-        if (Reserved(Seat) || Rand.FRand()>.62f) continue;
+        // The passenger in front of Faiz must be there for the crash cut.
+        const bool Captive=Seat.X==9*Aisle::RowSpacing && Seat.Y==319;
+        if (Reserved(Seat) || (Rand.FRand()>.62f && !Captive)) continue;
         const int Body=Different(LastBody,Bodies);
         const int Face=Different(LastFace,Faces);
         const auto Tint=FLinearColor::FromSRGBColor(FColor(0xff000000|Palette[Different(LastTint,UE_ARRAY_COUNT(Palette))]));

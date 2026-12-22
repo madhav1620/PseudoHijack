@@ -17,7 +17,8 @@ void APHCharacter::LoadWitnessAssets()
     SeatedTara=WitnessMesh.Object;
     // Each speaker has an open and a leading variant. Silence omits the question.
     for (const TCHAR* Name : {TEXT("AskOpen"),TEXT("AskLead"),TEXT("TaraOpen"),TEXT("TaraLead"),
-                              TEXT("LeelaOpen"),TEXT("LeelaLead"),TEXT("JosephOpen"),TEXT("JosephLead")})
+                              TEXT("LeelaOpen"),TEXT("LeelaLead"),TEXT("JosephOpen"),TEXT("JosephLead"),
+                              TEXT("PhoneTurn"),TEXT("PenRequest"),TEXT("PenThanks"),TEXT("CabinClaim"),TEXT("CoatPrompt")})
     {
         ConstructorHelpers::FObjectFinder<USoundWave> Recording(
             *FString::Printf(TEXT("/Game/Audio/VO/Scratch/VO_Temp_%s"),Name));

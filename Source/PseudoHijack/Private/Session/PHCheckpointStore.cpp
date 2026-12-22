@@ -11,7 +11,9 @@ FPHCheckpointStore::FPHCheckpointStore()
 {
 #if WITH_DEV_AUTOMATION_TESTS
     if (FParse::Param(FCommandLine::Get(),TEXT("PHSaveTest")) ||
-        FParse::Param(FCommandLine::Get(),TEXT("PHStatementTest")))
+        FParse::Param(FCommandLine::Get(),TEXT("PHStatementTest")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("PHWalkthrough")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("PHBoardingRead")))
     {
         FString Token;
         FGuid Id;

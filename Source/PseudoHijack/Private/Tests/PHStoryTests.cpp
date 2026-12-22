@@ -99,7 +99,19 @@ bool FPHCheckpointTest::RunTest(const FString&)
     const auto Legacy=P.Encode(0);
     TestTrue(TEXT("Migration on copy"),FPHCheckpoint::Decode(Legacy,Loaded)==EPHRead::Valid &&
         Loaded.Encode()==P.Encode() && Legacy==P.Encode(0));
-    TestTrue(TEXT("Newer schema"),FPHCheckpoint::Decode(P.Encode(2),Loaded)==EPHRead::Future);
+    TestTrue(TEXT("Pre-boarding save"),FPHCheckpoint::Decode(P.Encode(1),Loaded)==EPHRead::Valid &&
+        !Loaded.Boarding.Pen && !Loaded.Boarding.Phone && !Loaded.Boarding.Coat);
+    TestTrue(TEXT("Newer schema"),FPHCheckpoint::Decode(P.Encode(3),Loaded)==EPHRead::Future);
+    for (int Mask=0; Mask<8; ++Mask)
+    {
+        auto Sample=P;
+        Sample.Boarding={bool(Mask&1),bool(Mask&2),bool(Mask&4)};
+        FPHCheckpoint Fresh;
+        TestTrue(TEXT("Boarding observations survive reload and clear on replay"),
+            FPHCheckpoint::Decode(Sample.Encode(),Loaded)==EPHRead::Valid &&
+            Loaded.Encode()==Sample.Encode() && Loaded.Entry(1,Fresh) &&
+            !Fresh.Boarding.Pen && !Fresh.Boarding.Phone && !Fresh.Boarding.Coat);
+    }
     auto Broken=P.Encode();
     Broken.Last()^=1;
     TestTrue(TEXT("Checksum"),FPHCheckpoint::Decode(Broken,Loaded)==EPHRead::Invalid);

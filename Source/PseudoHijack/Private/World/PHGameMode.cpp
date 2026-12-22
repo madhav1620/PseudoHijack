@@ -14,6 +14,7 @@ void RunPHRowReview(UWorld* World);
 void RunPHStatementTest(UWorld* World);
 void RunPHSaveTest(UWorld* World);
 void RunPHWalkthrough(UWorld* World);
+void RunPHBoardingRead(UWorld* World);
 void RunPHOpeningTest(UWorld* World);
 void RunPHInkTest(UPHNarrativeSubsystem* Session);
 void RunPHRowTest(UWorld* World);
@@ -79,6 +80,7 @@ void APHGameMode::StartPlay()
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHInkTest"))) RunPHInkTest(Session);
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHOpeningTest"))) RunPHOpeningTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHWalkthrough"))) RunPHWalkthrough(GetWorld());
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHBoardingRead"))) RunPHBoardingRead(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHRowTest"))) RunPHRowTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHInterventionTest")) ||
         FParse::Param(FCommandLine::Get(), TEXT("PHCueTest")))

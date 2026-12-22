@@ -2,7 +2,15 @@
 
 void UPHNarrativeSubsystem::StartCampaign()
 {
-    if (Saves->Prefix.IsEmpty()) return;
+    if (Saves->Prefix.IsEmpty())
+    {
+        if (Resume.State.RunId!=Story.Read().RunId)
+        {
+            Resume=FPHCheckpoint();
+            Resume.State=Story.Read();
+        }
+        return;
+    }
     // The recap list is read-only. No facts or unlocks enter the live story.
     if (!bCampaign)
     {

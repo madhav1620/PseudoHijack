@@ -85,6 +85,52 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         const auto Status=M.SaveStatus();
         Text(Status.IsEmpty() ? TEXT("F5   Save     /     F9   Load") : Status,C,46,1.08f,Status.StartsWith(TEXT("Unsaved")) ? Red : Mint,true);
     };
+    if (M.Beat==EPHBeat::Boarding)
+    {
+        Panel(36,32,516,133,Ink);
+        Panel(36,32,4,133,Gold);
+        Text(TEXT("AAJ 406    /    KOCHI  -  DELHI    /    BOARDING"),59,48,1.02f,Gold);
+        Text(M.Boarding.Pen ? TEXT("Return to row 10") : TEXT("Find Joseph at row 14"),59,80,1.48f,Paper);
+        Text(M.Boarding.Coat ? TEXT("2C    /    Torn cuff inspected") :
+            TEXT("Optional    /    Inspect the coat at 2C"),59,126,1.02f,Mint);
+        Panel(W-305,32,269,94,Ink);
+        Text(FString::Printf(TEXT("ROW  %02d    /    %s"),FMath::Clamp(FMath::RoundToInt(P.X/Aisle::RowSpacing),1,18),
+            P.Y<98 ? TEXT("LEFT") : P.Y>350 ? TEXT("RIGHT") : TEXT("CROSSING")),W-282,49,1.09f,Gold);
+        Text(TEXT("F2 / View    Training"),W-282,85,1.f,Paper);
+        Panel(C-139,32,278,54,Ink);
+        SaveHint();
+        const auto Line=M.BoardingCaption();
+        if (!Line.IsEmpty())
+        {
+            Panel(C-510,H-185,1020,62,Ink);
+            Text(Line,C,H-169,1.22f,Paper,true);
+        }
+        Panel(C-426,H-101,852,64,Ink);
+        Text(M.BoardingHint(),C,H-84,1.25f,Gold,true);
+        return;
+    }
+    if (M.Beat==EPHBeat::Packet || M.Beat==EPHBeat::Coat)
+    {
+        const bool File=M.Beat==EPHBeat::Packet;
+        if (File && !M.Boarding.Pen)
+        {
+            Panel(C-320,H-99,640,60,Ink);
+            Text(TEXT("JOSEPH     Could I borrow your pen?"),C,H-84,1.25f,Paper,true);
+        }
+        const float X=W-544,Y=H*.5f-203;
+        Panel(X,Y,500,406,Ink);
+        Panel(X,Y,500,4,Gold);
+        Text(File ? TEXT("ROW 14    /    JOSEPH") : TEXT("SEAT 2C    /    LEFT AISLE"),X+28,Y+26,1.07f,Gold);
+        Text(File ? TEXT("Sagar Hall inquiry") : TEXT("Yellow raincoat"),X+28,Y+75,1.62f,Paper);
+        Text(File ? TEXT("Hearing packet    /    Delhi") : TEXT("A seam has come apart."),X+28,Y+126,1.12f,Mint);
+        Panel(X+28,Y+174,444,1,Mint);
+        Text(File ? TEXT("Statements     Three signatures") : TEXT("A loose thread hangs from the cuff."),X+28,Y+195,1.1f,Paper);
+        Text(File ? TEXT("Question         Speaker uncredited") : TEXT("The coat is here. Who wore it?"),X+28,Y+235,1.1f,Paper);
+        if (File) Text(TEXT("Audio               Attachment unopened"),X+28,Y+275,1.1f,Paper);
+        Text(File && !M.Boarding.Pen ? TEXT("E / X    Lend Joseph your pen") :
+            TEXT("E / X    Back to the aisle"),X+28,Y+339,1.2f,Gold);
+        return;
+    }
     if (M.Beat==EPHBeat::Report)
     {
         Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.85f));
@@ -97,6 +143,7 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(TEXT("A   /   ")+FPHTimedChoice::History(M.Record,TEXT("A")),X+696,Y+65,1.06f,Gold);
         if (!M.Record.Option(TEXT("E")).IsNone())
             Text(TEXT("E   /   ")+FPHTimedChoice::History(M.Record,TEXT("E")),X+696,Y+103,1.06f,Gold);
+        Text(TEXT("MEERA     Did you see the man in the yellow raincoat?"),X+42,Y+120,1.06f,Paper);
         Text(M.Record.bTimedOut ? TEXT("ARJUN     [Stayed silent]") : M.Record.Question==EPHQuestion::Lead ?
             TEXT("ARJUN     The man in the yellow raincoat?") : TEXT("ARJUN     What did you hear?"),X+42,Y+152,1.22f,Mint);
         for (int I=0; I<3; ++I) Text(M.Account(I),X+42,Y+216+I*52,1.15f,Paper);
@@ -104,6 +151,14 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(M.Record.Relationships.FindRef(TEXT("Witnesses"))==TEXT("Independent") ?
             TEXT("Sources    /    Three separate accounts") :
             TEXT("Sources    /    Arjun supplied the wording before the three accounts"),X+42,Y+425,1.f,Paper);
+        if (M.Boarding.Pen)
+        {
+            Panel(X,Y+551,1040,58,Ink);
+            FString Notes=TEXT("BOARDING    /    Joseph kept the pen");
+            if (M.Boarding.Phone) Notes+=TEXT("    /    Phone followed me");
+            if (M.Boarding.Coat) Notes+=TEXT("    /    Torn cuff at 2C");
+            Text(Notes,C,Y+567,1.04f,Paper,true);
+        }
         Text(TEXT("E / X    Evidence"),X+42,Y+474,1.14f,Mint);
         Text(TEXT("T / Y    Chapter map"),X+261,Y+474,1.14f,Gold);
         Text(TEXT("R / Menu    New run         F2 / View    Training cabin"),X+525,Y+474,1.02f,Paper);

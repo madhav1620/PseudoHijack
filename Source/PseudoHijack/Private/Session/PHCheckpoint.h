@@ -4,9 +4,15 @@
 
 enum class EPHRead { Missing, Invalid, Future, Valid };
 
+struct FPHBoarding
+{
+    bool Pen=false,Coat=false,Phone=false;
+};
+
 struct FPHCheckpoint
 {
     FPHStorySnapshot State;
+    FPHBoarding Boarding;
     FGuid Parent;
     int64 Generation=1;
     int64 Timestamp=FDateTime::UtcNow().GetTicks();
@@ -18,7 +24,7 @@ struct FPHCheckpoint
     FName Anchor() const;
     int Chapter() const;
     bool Entry(int Number,FPHCheckpoint& Out) const;
-    TArray<uint8> Encode(int32 Schema=1) const;
+    TArray<uint8> Encode(int32 Schema=2) const;
     static EPHRead Decode(const TArray<uint8>& Bytes,FPHCheckpoint& Out);
 };
 

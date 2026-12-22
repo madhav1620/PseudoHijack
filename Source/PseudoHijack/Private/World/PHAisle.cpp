@@ -27,14 +27,16 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     constexpr uint32 Navy=0x203754, Mist=0xa4b5c6, Ink=0x111b2a, Brass=0xf5ad50, Steel=0x52647b;
     constexpr uint32 Proxy=0x10000000;
     const auto* Mode=World->GetAuthGameMode<APHGameMode>();
-    const bool Sample=Mode && Mode->CabinSeat && Mode->CabinArm && Mode->CabinBay;
-    constexpr int ReviewRow=9;
+    const bool Furnished=Mode && Mode->CabinSeat && Mode->CabinArm && Mode->CabinBay;
+    constexpr uint32 BagPart=0x20000000;
+    bool BuildingBag=false;
     TArray<FTransform> Cushions,Arms,Bays;
     bool ProxyOnly=false;
     auto Box = [&](uint32 Finish, double X,double Y,double Z,double L,double W,double H,double Roll=0,double Pitch=0)
     {
         // Keep the prototype geometry as query proxies for movement, sight and camera sweeps.
         if (ProxyOnly) Finish=Proxy|(Finish&(Solid|Round|Occluder));
+        if (BuildingBag) Finish|=BagPart;
         Batches.FindOrAdd(Finish).Emplace(FRotator(Pitch,0,Roll),FVector(X,Y,Z),FVector(L,W,H)/100);
     };
     // Three banks of seats. The original mission route lies in the left aisle.
@@ -63,9 +65,27 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         for (int Row=-4; Row<=19; ++Row)
         {
             const double X=Row*RowSpacing;
-            ProxyOnly=Sample && Row==ReviewRow;
-            if (ProxyOnly)
+            if (Furnished)
+            {
                 Bays.Emplace(FRotator(0,Side<0 ? 0 : 180,0),FVector(X,Edge(540),0));
+                // Cover the sample's embossed 09 with a unique, correctly oriented fascia.
+                const double Sign=X-Side*41;
+                Box(Ink,Sign,Edge(310),345,37,2.4,23);
+                if (Row>=1 && Row<=18)
+                {
+                    constexpr int Masks[]={63,6,91,79,102,109,125,7,127,111};
+                    constexpr double DX[]={0,4,4,0,-4,-4,0}, DZ[]={7,3.5,-3.5,-7,-3.5,3.5,0};
+                    for (int Digit=0; Digit<2; ++Digit)
+                    {
+                        const int Bits=Masks[Digit ? Row%10 : Row/10];
+                        for (int I=0; I<7; ++I)
+                            if (Bits&(1<<I)) Box(Glow|0x8ca6ac,Sign-Side*((Digit ? 6.5 : -6.5)+DX[I]),
+                                Edge(308.55),345+DZ[I],DX[I] ? 1.7 : 8,.7,DX[I] ? 6.6 : 1.7);
+                    }
+                }
+                else Box(Brass,Sign,Edge(308.55),345,18,.7,1.5);
+            }
+            ProxyOnly=Furnished;
             Box(Ink,X,Edge(327),340,2,5,43,Side*8);
             Box(Ink,X+55,Edge(326),331,17,3,3);
             Box(Mist|Round,X,Edge(540),160,87,12,113);
@@ -89,7 +109,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     }
     auto Bank=[&](double X,double First,int Count,int Side)
     {
-        ProxyOnly=Sample && X==ReviewRow*RowSpacing;
+        ProxyOnly=Furnished;
         if (ProxyOnly)
             for (int I=0; I<=Count; ++I)
                 Arms.Emplace(FVector(X,First+Side*(I-.5)*63,0));
@@ -134,7 +154,9 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
             Box(Glow|0x8eead6,Front+Direction*6,Lane,257,60,11,12);
         }
     }
-    // Low baggage cart, rubber wheels, stacked front drawers and hazard bands.
+    if (Lab)
+    {
+    // The vaulting rig belongs in training. Keep the boarding aisle open to 2C.
     Box(Solid|Steel,Cart,0,42,60,175,74);
     Box(Ink,Cart,0,79,62,177,4);
     for (int S : {-1,1})
@@ -147,8 +169,6 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         }
         Box(Ink,Cart,S*68,6,49,16,12);
     }
-    if (Lab)
-    {
     Box(Solid|Ink,Panel,0,78,45,70,156);
     Box(Brass,Panel-24,0,120,5,63,60);
     Box(Navy,Panel-27,0,120,4,57,54);
@@ -184,6 +204,11 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     Box(Yellow,Coat+13,-159,87,14,43,10,9);
     Box(Shade,Coat+13,-145,86,15,3,11,9);
     Box(Ink,Coat+13,-141,89,6,6,2,8);
+    for (int I=-3; I<=3; ++I)
+        if (I!=1 && I!=2) Box(Mist,Coat+13+I*2,-144,90.7,1.3,.5,.42);
+    Box(Mist,Coat+17,-142,89,.45,5,.45,-34);
+    Box(Mist,Coat+17,-139,86,.45,.5,5,9);
+    Box(Brass|Round,Coat+13,-140,90,2.6,2.6,1.5);
     Anchor(TEXT("Coat"),CoatAnchor,TEXT("Inspect yellow coat"),TEXT("Recheck coat"),
         TEXT("2C    /    A seam has split along the yellow raincoat's cuff."));
 
@@ -197,6 +222,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
 
     // Row eight: canvas carry-on, webbing, handles and brass bell.
     // Keep the training prop in place. The seated witness needs the aisle seat.
+    BuildingBag=!Lab;
     const double BagY = Lab ? 130. : 193.;
     const double Bag = RowEight+12;
     Box(0x722636,Bag,BagY,81,46,42,36);
@@ -211,6 +237,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     Box(Brass,Bag-5,BagY-26,95,2,2,11);
     Box(Brass|Round,Bag-5,BagY-26,88,10,10,10);
     Box(Shade,Bag-5,BagY-26,85,11,11,2);
+    BuildingBag=false;
     Anchor(TEXT("Bag"),{Bag-5,BagY-27,94},TEXT("Inspect canvas bag"),TEXT("Recheck bag"),
         TEXT("ROW 08    /    A small brass bell hangs from the zip."));
     if (Lab)
@@ -257,6 +284,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         auto* Mesh = NewObject<UInstancedStaticMeshComponent>(Rig);
         Mesh->SetupAttachment(Root);
         Mesh->SetStaticMesh((Finish&Round) ? Sphere : Cube);
+        if (Finish&BagPart) Mesh->ComponentTags.Add(TEXT("TaraBag"));
         Mesh->SetCollisionProfileName((Finish&Solid) ? TEXT("BlockAll") : TEXT("NoCollision"));
         if (!(Finish&Solid))
         {
@@ -281,7 +309,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         Mesh->AddInstances(Pair.Value,false);
         Mesh->RegisterComponent();
     }
-    if (Sample)
+    if (Furnished)
     {
         auto Install=[&](UStaticMesh* Asset,const TArray<FTransform>& Parts)
         {
@@ -297,13 +325,16 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         Install(Mode->CabinSeat,Cushions);
         Install(Mode->CabinArm,Arms);
         Install(Mode->CabinBay,Bays);
-        UE_LOG(LogTemp,Display,TEXT("PHRow09 seats=%d arms=%d bays=%d"),Cushions.Num(),Arms.Num(),Bays.Num());
-        // Local pool from each reading panel. Keep the surrounding cabin lighting unchanged.
+        UE_LOG(LogTemp,Display,TEXT("PHCabin seats=%d arms=%d bays=%d"),Cushions.Num(),Arms.Num(),Bays.Num());
+        for (int Row=-3; Row<=18; ++Row)
         for (double Y : {-221.,641.})
         {
             auto* Lamp=NewObject<UPointLightComponent>(Rig);
             Lamp->SetupAttachment(Root);
-            Lamp->SetRelativeLocation(FVector(ReviewRow*RowSpacing+34,Y,234));
+            if (Y<0 && (Row==10 || Row==11)) continue;
+            Lamp->SetRelativeLocation(FVector(Row*RowSpacing+34,Y,234));
+            Lamp->SetMaxDrawDistance(680);
+            Lamp->SetMaxDistanceFadeRange(180);
             Lamp->SetCastShadows(false);
             Lamp->SetAttenuationRadius(174);
             Lamp->SetIntensity(155);

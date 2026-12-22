@@ -47,6 +47,8 @@ int FPHCheckpoint::Chapter() const
 
 FName FPHCheckpoint::Anchor() const
 {
+    if (!State.Revision && Boarding.Pen) return TEXT("AfterPen");
+    if (!State.Revision && (Boarding.Phone || Boarding.Coat)) return TEXT("Boarding");
     if (Prompt==TEXT("A")) return TEXT("AskTara");
     if (Prompt==TEXT("E")) return TEXT("ListenToFaiz");
     const FName Steps[]={TEXT("Opening"),TEXT("Testimony"),TEXT("Crossing"),TEXT("AfterC"),
@@ -70,6 +72,7 @@ bool FPHCheckpoint::Entry(int Number,FPHCheckpoint& Out) const
     }
     Out=FPHCheckpoint();
     Out.Parent=State.RunId;
+    if (Number>1) Out.Boarding=Boarding;
     Out.State=Child.Read();
     Out.Delivered=Number>1 ? Delivered : 0;
     return true;
@@ -89,6 +92,12 @@ TArray<uint8> FPHCheckpoint::Encode(int32 Schema) const
     W<<Run<<Origin<<Seq<<Time<<Attempts<<Lines;
     Put(W,Prompt);
     Put(W,Route);
+    if (Schema>=2)
+    {
+        Put(W,Boarding.Pen ? FName(TEXT("Joseph.Pen")) : NAME_None);
+        Put(W,Boarding.Coat ? FName(TEXT("Coat.Cuff")) : NAME_None);
+        Put(W,Boarding.Phone ? FName(TEXT("Phone.Turn")) : NAME_None);
+    }
     uint8 Bell=Has(State,TEXT("BagBell")),Accounts=Has(State,TEXT("Claim")),N=State.Decisions.Num();
     W<<Bell<<Accounts<<N;
     for (auto D : State.Decisions)
@@ -137,7 +146,7 @@ EPHRead FPHCheckpoint::Decode(const TArray<uint8>& Bytes,FPHCheckpoint& Out)
     int32 Schema=0,Version=0,Size=0;
     R<<Tag<<Schema<<Version<<Size<<Sum;
     if (Tag!=Magic) return Bad;
-    if (Schema>1 || Version>Content) return EPHRead::Future;
+    if (Schema>2 || Version>Content) return EPHRead::Future;
     if (Schema<0 || Version!=Content || Size!=Bytes.Num()-Header ||
         Sum!=FCrc::MemCrc32(Bytes.GetData()+Header,Size)) return Bad;
     FPHCheckpoint P;
@@ -145,6 +154,12 @@ EPHRead FPHCheckpoint::Decode(const TArray<uint8>& Bytes,FPHCheckpoint& Out)
     R<<Run<<P.Parent<<P.Generation<<P.Timestamp<<P.Retries<<P.Delivered;
     P.Prompt=Get(R);
     P.Route=Get(R);
+    if (Schema>=2)
+    {
+        P.Boarding.Pen=Get(R)==TEXT("Joseph.Pen");
+        P.Boarding.Coat=Get(R)==TEXT("Coat.Cuff");
+        P.Boarding.Phone=Get(R)==TEXT("Phone.Turn");
+    }
     uint8 Bell=0,Accounts=0,N=0;
     R<<Bell<<Accounts<<N;
     if (R.IsError() || !Run.IsValid() || Run==P.Parent || P.Generation<=0 || P.Generation==MAX_int64 ||
