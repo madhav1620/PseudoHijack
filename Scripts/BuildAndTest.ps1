@@ -66,6 +66,10 @@ foreach ($file in 'Tara.csv','Tara.json','InkNotices.txt') {
         throw "Missing packaged dialogue file $file"
     }
 }
+Test-Session RowReview $game @('-PHRowReview','-windowed','-ForceRes','-ResX=1920','-ResY=1080') 'PHRowReview: PASS'
+if (!(Select-String -Path "$logs\RowReview.log" -SimpleMatch -Pattern 'PHRow09 seats=10 arms=13 bays=2' -Quiet)) {
+    throw 'Sample row missing or incorrectly assembled'
+}
 $saveTest = @('-PHSaveTest',"-PHSaveID=$([guid]::NewGuid().ToString('N'))",'-windowed','-ResX=1280','-ResY=720')
 Test-Session SaveWrite $game $saveTest 'PHSaveTest: PASS'
 Test-Session SaveRead $game ($saveTest + '-PHSaveRead') 'PHSaveTest: PASS'

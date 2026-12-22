@@ -2,12 +2,15 @@
 #include "World/PHAisle.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Session/PHNarrativeSubsystem.h"
 #include "World/PHCharacter.h"
 #include "World/PHInventory.h"
 #include "World/PHPlayerController.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+void RunPHRowReview(UWorld* World);
 void RunPHStatementTest(UWorld* World);
 void RunPHSaveTest(UWorld* World);
 void RunPHWalkthrough(UWorld* World);
@@ -28,6 +31,9 @@ APHGameMode::APHGameMode()
     PlayerControllerClass = APHPlayerController::StaticClass();
     DefaultPawnClass = APHCharacter::StaticClass();
     LoadPassengers();
+    CabinSeat=ConstructorHelpers::FObjectFinder<UStaticMesh>(TEXT("/Game/Environments/Row09/SM_MonsoonSeat")).Object;
+    CabinArm=ConstructorHelpers::FObjectFinder<UStaticMesh>(TEXT("/Game/Environments/Row09/SM_MonsoonArm")).Object;
+    CabinBay=ConstructorHelpers::FObjectFinder<UStaticMesh>(TEXT("/Game/Environments/Row09/SM_MonsoonBay")).Object;
     HUDClass = APHAisleHUD::StaticClass();
 }
 
@@ -67,7 +73,8 @@ void APHGameMode::StartPlay()
         }
     }
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(), TEXT("PHStatementTest"))) RunPHStatementTest(GetWorld());
+    if (FParse::Param(FCommandLine::Get(), TEXT("PHRowReview"))) RunPHRowReview(GetWorld());
+    else if (FParse::Param(FCommandLine::Get(), TEXT("PHStatementTest"))) RunPHStatementTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHSaveTest"))) RunPHSaveTest(GetWorld());
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHInkTest"))) RunPHInkTest(Session);
     else if (FParse::Param(FCommandLine::Get(), TEXT("PHOpeningTest"))) RunPHOpeningTest(GetWorld());

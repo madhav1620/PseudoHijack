@@ -14,6 +14,9 @@ class APHGameMode : public AGameModeBase
 public:
     APHGameMode();
     virtual void StartPlay() override;
+    UPROPERTY() TObjectPtr<class UStaticMesh> CabinSeat;
+    UPROPERTY() TObjectPtr<class UStaticMesh> CabinArm;
+    UPROPERTY() TObjectPtr<class UStaticMesh> CabinBay;
     class USkeletalMeshComponent* AddRole(AActor* Rig,FName Name,FVector Point,double Yaw,bool Walking=false);
 
     void SetGait(USkeletalMeshComponent* Mesh,float Speed,bool ChangeClip,bool Female=false) const;

@@ -1,5 +1,6 @@
 #include "World/PHAisle.h"
 #include "World/PHCharacter.h"
+#include "World/PHGameMode.h"
 #include "World/PHInteractable.h"
 #include "World/PHInventory.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -24,8 +25,16 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     TMap<uint32,TArray<FTransform>> Batches;
     constexpr uint32 Solid=0x1000000, Round=0x2000000, Glow=0x4000000, Occluder=0x8000000;
     constexpr uint32 Navy=0x203754, Mist=0xa4b5c6, Ink=0x111b2a, Brass=0xf5ad50, Steel=0x52647b;
+    constexpr uint32 Proxy=0x10000000;
+    const auto* Mode=World->GetAuthGameMode<APHGameMode>();
+    const bool Sample=Mode && Mode->CabinSeat && Mode->CabinArm && Mode->CabinBay;
+    constexpr int ReviewRow=9;
+    TArray<FTransform> Cushions,Arms,Bays;
+    bool ProxyOnly=false;
     auto Box = [&](uint32 Finish, double X,double Y,double Z,double L,double W,double H,double Roll=0,double Pitch=0)
     {
+        // Keep the prototype geometry as query proxies for movement, sight and camera sweeps.
+        if (ProxyOnly) Finish=Proxy|(Finish&(Solid|Round|Occluder));
         Batches.FindOrAdd(Finish).Emplace(FRotator(Pitch,0,Roll),FVector(X,Y,Z),FVector(L,W,H)/100);
     };
     // Three banks of seats. The original mission route lies in the left aisle.
@@ -54,11 +63,15 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         for (int Row=-4; Row<=19; ++Row)
         {
             const double X=Row*RowSpacing;
+            ProxyOnly=Sample && Row==ReviewRow;
+            if (ProxyOnly)
+                Bays.Emplace(FRotator(0,Side<0 ? 0 : 180,0),FVector(X,Edge(540),0));
             Box(Ink,X,Edge(327),340,2,5,43,Side*8);
             Box(Ink,X+55,Edge(326),331,17,3,3);
             Box(Mist|Round,X,Edge(540),160,87,12,113);
             Box(Steel|Round,X,Edge(537),160,73,12,98);
             Box(Glow|Round|0x89c7ef,X,Edge(534),160,62,12,86);
+            ProxyOnly=false;
             Box(Glow|0x73bcde,X,Lane+Side*109,1,17,3,1);
             Box(Glow|0xffe3bc,X,Lane,393,78,17,3);
         }
@@ -76,11 +89,16 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     }
     auto Bank=[&](double X,double First,int Count,int Side)
     {
+        ProxyOnly=Sample && X==ReviewRow*RowSpacing;
+        if (ProxyOnly)
+            for (int I=0; I<=Count; ++I)
+                Arms.Emplace(FVector(X,First+Side*(I-.5)*63,0));
         Box(Solid|Ink,X,First+Side*(Count-1)*31.5,26,79,Count*63.,51);
         for (int Seat=0; Seat<Count; ++Seat)
         {
             const double Y=First+Side*Seat*63;
             Seats.Emplace(X,Y,0);
+            if (ProxyOnly) Cushions.Emplace(FVector(X,Y,0));
             const int ArmSide=(Count==4 && Seat>=2) ? -Side : Side;
             Box(Solid|Navy,X-31,Y,88,16,59,115,0,7);
             Box(0x365578,X+6,Y,55,67,57,15);
@@ -93,6 +111,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
             Box(Steel,X,Y-ArmSide*30,80,74,6,2);
             Box(0x66acbd,X-42,Y-ArmSide*28,117,5,2,47,0,7);
         }
+        ProxyOnly=false;
     };
     for (int Row=-3; Row<=18; ++Row)
     {
@@ -248,11 +267,49 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
             if (Finish&Occluder) Mesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
         }
         Mesh->SetCanEverAffectNavigation(false);
+        if (Finish&Proxy)
+        {
+            Mesh->SetHiddenInGame(true);
+            Mesh->SetCastShadow(false);
+            Mesh->AddInstances(Pair.Value,false);
+            Mesh->RegisterComponent();
+            continue;
+        }
         auto* Material = Mesh->CreateDynamicMaterialInstance(0,Paint);
         auto Tint = FLinearColor::FromSRGBColor(FColor(Finish|0xff000000));
         Material->SetVectorParameterValue(TEXT("Color"),Tint*((Finish&Glow) ? 12.f : 1.f));
         Mesh->AddInstances(Pair.Value,false);
         Mesh->RegisterComponent();
+    }
+    if (Sample)
+    {
+        auto Install=[&](UStaticMesh* Asset,const TArray<FTransform>& Parts)
+        {
+            auto* Batch=NewObject<UInstancedStaticMeshComponent>(Rig);
+            Batch->SetupAttachment(Root);
+            Batch->SetStaticMesh(Asset);
+            Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Batch->SetGenerateOverlapEvents(false);
+            Batch->SetCanEverAffectNavigation(false);
+            Batch->AddInstances(Parts,false);
+            Batch->RegisterComponent();
+        };
+        Install(Mode->CabinSeat,Cushions);
+        Install(Mode->CabinArm,Arms);
+        Install(Mode->CabinBay,Bays);
+        UE_LOG(LogTemp,Display,TEXT("PHRow09 seats=%d arms=%d bays=%d"),Cushions.Num(),Arms.Num(),Bays.Num());
+        // Local pool from each reading panel. Keep the surrounding cabin lighting unchanged.
+        for (double Y : {-221.,641.})
+        {
+            auto* Lamp=NewObject<UPointLightComponent>(Rig);
+            Lamp->SetupAttachment(Root);
+            Lamp->SetRelativeLocation(FVector(ReviewRow*RowSpacing+34,Y,234));
+            Lamp->SetCastShadows(false);
+            Lamp->SetAttenuationRadius(174);
+            Lamp->SetIntensity(155);
+            Lamp->SetLightColor(FLinearColor(1,.69f,.43f));
+            Lamp->RegisterComponent();
+        }
     }
     for (double Lane : {LeftLane,RightLane})
     for (int I=-2; I<=9; ++I)
@@ -274,6 +331,9 @@ void APHAisleHUD::DrawHUD()
     Super::DrawHUD();
     auto* Player = Cast<APHCharacter>(GetOwningPawn());
     if (!Player || !Canvas) return;
+#if WITH_DEV_AUTOMATION_TESTS
+    if (FParse::Param(FCommandLine::Get(),TEXT("PHRowReview"))) return;
+#endif
     if (Player->Mission.Active())
     {
         DrawMission(Player);
