@@ -21,6 +21,8 @@ public:
     bool LoadCheckpoint(FPHCheckpoint Point);
     bool Restoring() const { return bRestoring; }
     bool bDrills=false;
+    // Session preferences survive level travel without modifying story checkpoints.
+    bool LargeCaptions=false, PauseChoices=false, GentleLook=false, BoostDialogue=false;
     bool bOpenedRehearsal=false;
     EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut,
         EPHPath Route=EPHPath::None,int32 Challenges=0);

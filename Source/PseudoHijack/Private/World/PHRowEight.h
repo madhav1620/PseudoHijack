@@ -13,7 +13,7 @@ class UPHNarrativeSubsystem;
 class UAudioComponent;
 
 enum class EPHBeat { Intro, Approach, Question, Testimony, Report, Statement, Boarding, Packet, Coat };
-enum class EPHMenu { Closed, Save, Load, Replay };
+enum class EPHMenu { Closed, Save, Load, Replay, Access };
 struct FPHSlot
 {
     FString Key,Title;
@@ -26,6 +26,12 @@ struct FPHRowEight
     void Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* Session);
     void Tick(float Dt);
     void OpenSlots(EPHMenu Mode);
+    static constexpr int AccessCount=4;
+    bool Enabled(int Option) const;
+    void RetryApproach();
+    void ReplaySpeech();
+    bool SpeakingLine() const;
+    const TCHAR* RetryHint=TEXT("");
     void CloseSlots();
     void ChooseSlot();
     void StepSlot(int Direction);
@@ -48,7 +54,6 @@ struct FPHRowEight
     FPHBoarding Boarding;
     FString BoardingHint() const;
     FString BoardingCaption() const;
-    bool PhoneTracking() const { return PhoneTime>0; }
     FString Hint() const;
     FString Caption() const;
     const TCHAR* Account(int Index) const;
@@ -94,7 +99,7 @@ private:
     TArray<TWeakObjectPtr<USceneComponent>> BagParts;
     TWeakObjectPtr<USceneComponent> PhoneRig,Traveller,Packet,Pen;
     enum ETempLine { PhoneTurn=8, PenRequest, PenThanks, CabinClaim, CoatPrompt };
-    float PhoneTime=0,ThanksTime=0;
+    float LineDuration() const;
     bool AskedForPen=false;
     void StartOpening();
     void FinishOpening();

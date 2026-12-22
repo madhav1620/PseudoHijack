@@ -21,6 +21,44 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         GetTextSize(Line,Width,Height,GEngine->GetMediumFont(),Size);
         DrawText(Line,Color,(X-(Center ? Width*.5f : 0))*S,Y*S,GEngine->GetMediumFont(),Size*S);
     };
+    auto Subtitle=[&](const FString& Line,float Top)
+    {
+        if (Line.IsEmpty()) return;
+        float Width,Height;
+        GetTextSize(Line,Width,Height,GEngine->GetMediumFont(),1.f);
+        const float Size=FMath::Min(M.Enabled(0) ? 1.78f : 1.26f,(W-140)/FMath::Max(Width,1.f));
+        const float Half=FMath::Max(300.f,Width*Size*.5f+34);
+        Panel(C-Half,Top,Half*2,68,Ink);
+        Text(Line,C,Top+(68-Height*Size)*.5f,Size,Paper,true);
+    };
+    if (M.Menu==EPHMenu::Access)
+    {
+        const float X=C-470,Y=H*.5f-290;
+        Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.76f));
+        Panel(X,Y,940,580,Ink);
+        Panel(X,Y,940,4,Gold);
+        Text(TEXT("Chapter controls"),X+40,Y+24,1.8f,Paper);
+        Text(TEXT("PAUSED    /    THIS SESSION"),X+610,Y+36,1.08f,Gold);
+        const TCHAR* Labels[]={TEXT("Large subtitles"),TEXT("Pause choices on arrival"),
+            TEXT("Slower camera"),TEXT("Boost speech")};
+        const TCHAR* Details[]={TEXT("Enlarge English dialogue and sound captions."),
+            TEXT("Choose at your own pace. Space / A resumes the timer."),
+            TEXT("Reduce mouse and right stick sensitivity by 40%."),
+            TEXT("Raise the voice level from the next line.")};
+        for (int I=0; I<M.AccessCount; ++I)
+        {
+            const float Row=Y+91+I*91;
+            const bool Focus=I==M.Selection;
+            Panel(X+36,Row,868,82,Focus ? FLinearColor(.04f,.116f,.145f) : FLinearColor(.017f,.032f,.052f));
+            if (Focus) Panel(X+36,Row,5,82,Gold);
+            Text(Labels[I],X+60,Row+8,1.25f,Focus ? Gold : Paper);
+            Text(Details[I],X+60,Row+45,1.04f,Paper);
+            Text(M.Enabled(I) ? TEXT("ON") : TEXT("OFF"),X+813,Row+24,1.2f,Mint);
+        }
+        Text(TEXT("1 / D-pad down    Previous        2 / RT    Next        E / X    Toggle        Q / LT    Back"),C,Y+470,1.07f,Gold,true);
+        Text(TEXT("WASD / LS    Move       Shift / LB    Sprint       C / B    Crouch       V / RB    Shoulder"),C,Y+523,1.04f,Paper,true);
+        return;
+    }
     if (M.Menu!=EPHMenu::Closed)
     {
         Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.82f));
@@ -99,12 +137,9 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(TEXT("F2 / View    Training"),W-282,85,1.f,Paper);
         Panel(C-139,32,278,54,Ink);
         SaveHint();
-        const auto Line=M.BoardingCaption();
-        if (!Line.IsEmpty())
-        {
-            Panel(C-510,H-185,1020,62,Ink);
-            Text(Line,C,H-169,1.22f,Paper,true);
-        }
+        Panel(W-305,132,269,49,Ink);
+        Text(TEXT("F1 / R3    Controls"),W-282,144,1.04f,Mint);
+        Subtitle(M.BoardingCaption(),H-185);
         Panel(C-426,H-101,852,64,Ink);
         Text(M.BoardingHint(),C,H-84,1.25f,Gold,true);
         return;
@@ -114,8 +149,7 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         const bool File=M.Beat==EPHBeat::Packet;
         if (File && !M.Boarding.Pen)
         {
-            Panel(C-320,H-99,640,60,Ink);
-            Text(TEXT("JOSEPH     Could I borrow your pen?"),C,H-84,1.25f,Paper,true);
+            Subtitle(TEXT("JOSEPH     Could I borrow your pen?"),H-105);
         }
         const float X=W-544,Y=H*.5f-203;
         Panel(X,Y,500,406,Ink);
@@ -198,7 +232,7 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
             const TCHAR* English=IsTaraPrompt ? (I ? TEXT("The man in the yellow raincoat?") : TEXT("What did you hear?")) :
                 (I ? TEXT("Let them go now.") : TEXT("What happened on his last shift?"));
             Text(Take,Left+20,Y+109,1.34f,Paper);
-            Text(English,Left+20,Y+153,1.14f,Mint);
+            Text(English,Left+20,Y+153,M.Enabled(0) ? 1.36f : 1.14f,Mint);
         }
         Text(Q.bPaused ? TEXT("Timer paused. Choose either answer or resume the countdown.") :
             IsTaraPrompt ? TEXT("If time runs out, you stay silent and Tara speaks first.   /   OPEN") :
@@ -212,8 +246,8 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(TEXT("AAJ 406    /    SOMEONE IN YELLOW"),42,21,1.08f,Gold);
         Text(TEXT("F9 / D-pad right    Load"),C,21,1.f,Mint,true);
         Text(TEXT("F2 / View    Training cabin"),W-304,21,1.f,Paper);
-        Panel(C-448,H-150,896,62,Ink);
-        Text(M.Caption(),C,H-134,1.26f,Paper,true);
+        Subtitle(M.Caption(),H-150);
+        Text(TEXT("F1 / R3    Controls"),42,H-45,1.06f,Paper);
         Text(TEXT("E / X    Skip opening"),W-258,H-45,1.06f,Gold);
         return;
     }
@@ -281,21 +315,21 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Panel(DotX-7,DotY-7,15,15,Ink);
         Panel(DotX-5,DotY-5,11,11,Mint);
         Text(TEXT("REAR"),55,469,.9f,Paper);
+        Panel(36,511,188,76,Ink);
+        Text(TEXT("R / Menu    Retry"),50,520,1.f,Gold);
+        Text(TEXT("F1 / R3    Controls"),50,552,.96f,Paper);
         Panel(C-400,H-147,800,52,Ink);
         Text(M.Hint(),C,H-135,1.16f,Gold,true);
         Panel(0,H-64,W,64,Ink);
         Text(TEXT("C / B    Move low         E / X    Blend at 10         Rear route    Cross behind 14 and distract at 10"),C,H-44,1.08f,Paper,true);
     }
-    FString Caption=M.Caption();
-    if (!Caption.IsEmpty())
-    {
-        const float Y=H-(M.Beat==EPHBeat::Approach ? 231 : 163);
-        Panel(C-540,Y,1080,63,Ink);
-        Text(Caption,C,Y+17,1.21f,Paper,true);
-    }
+    Subtitle(M.Caption(),H-(M.Beat==EPHBeat::Approach ? 231 : 163));
     if (M.Beat==EPHBeat::Testimony)
     {
-        Panel(C-240,H-85,480,49,Ink);
-        Text(M.Asking() ? TEXT("E / X     Skip exchange") : M.Speaker==2 ? TEXT("E / X     Review field notes") : TEXT("E / X     Listen"),C,H-73,1.12f,Gold,true);
+        Panel(C-399,H-85,798,49,Ink);
+        Text(TEXT("Q / LT    Replay"),C-370,H-73,1.08f,Mint);
+        Text(M.SpeakingLine() ? TEXT("E / X    Skip") : M.Speaker==2 ? TEXT("E / X    Field notes") :
+            TEXT("E / X    Next witness"),C,H-73,1.12f,Gold,true);
+        Text(TEXT("F1 / R3    Controls"),C+182,H-73,1.08f,Paper);
     }
 }

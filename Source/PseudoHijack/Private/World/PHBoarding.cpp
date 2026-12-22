@@ -97,10 +97,9 @@ void FPHRowEight::SaveBoarding()
 void FPHRowEight::TickBoarding(float Dt)
 {
     const FVector P=Pawn->GetActorLocation();
-    PhoneTime=FMath::Max(0.f,PhoneTime-Dt);
-    ThanksTime=FMath::Max(0.f,ThanksTime-Dt);
+    LineTime+=Dt;
     if (Beat!=EPHBeat::Boarding) return;
-    if (!AskedForPen && !Boarding.Pen && PhoneTime<=0 && Beside(P,Row14))
+    if (!AskedForPen && !Boarding.Pen && !SpeakingLine() && Beside(P,Row14))
     {
         AskedForPen=true;
         PlayLine(PenRequest);
@@ -114,7 +113,6 @@ void FPHRowEight::TickBoarding(float Dt)
         if (!Boarding.Phone && Beside(P,Phone.X))
         {
             Boarding.Phone=true;
-            PhoneTime=2.35f;
             PlayLine(PhoneTurn);
             SaveBoarding();
         }
@@ -133,7 +131,7 @@ void FPHRowEight::UseBoarding()
         }
         else Boarding.Coat=true;
         EndConversation();
-        if (Lending) { PlayLine(PenThanks); ThanksTime=3.2f; }
+        if (Lending) PlayLine(PenThanks);
         Beat=EPHBeat::Boarding;
         SaveBoarding();
         return;
@@ -142,8 +140,8 @@ void FPHRowEight::UseBoarding()
     const bool AtCoat=Beside(P,260);
     if (Boarding.Pen && Beside(P,1370)) { LeaveBoarding(); return; }
     if (!Beside(P,Row14) && !AtCoat) return;
-    PhoneTime=ThanksTime=0;
-    EndConversation();
+    // Keep Joseph's request audible through the cut to his packet.
+    if (AtCoat || CurrentLine!=PenRequest) EndConversation();
     auto* PC=CastChecked<APlayerController>(Pawn->GetController());
     const FVector Eye=AtCoat ? FVector(304,-82,149) : FVector(1958,-38,164);
     const FVector Focus=AtCoat ? FVector(292,-171,80) : FVector(1808,-116,133);
@@ -160,7 +158,7 @@ void FPHRowEight::UseBoarding()
     Pawn->ConsumeMovementInputVector();
     PC->SetViewTarget(Shot);
     Beat=AtCoat ? EPHBeat::Coat : EPHBeat::Packet;
-    if (!AtCoat && !Boarding.Pen && !AskedForPen) { PlayLine(PenRequest); AskedForPen=true; }
+    if (!AtCoat && !Boarding.Pen && !SpeakingLine()) { PlayLine(PenRequest); AskedForPen=true; }
 }
 
 void FPHRowEight::LeaveBoarding()
@@ -189,8 +187,9 @@ FString FPHRowEight::BoardingHint() const
 
 FString FPHRowEight::BoardingCaption() const
 {
-    if (PhoneTracking()) return TEXT("ARJUN     I moved out of the shot. The phone moved with me.");
-    if (!Boarding.Pen && Beside(Pawn->GetActorLocation(),Row14)) return TEXT("JOSEPH     Could I borrow your pen?");
-    if (ThanksTime>0) return TEXT("JOSEPH     Thanks. I'll return it before we land.");
+    if (LineTime>=FMath::Max(2.8f,LineDuration()+.4f)) return {};
+    if (CurrentLine==PhoneTurn) return TEXT("ARJUN     I moved out of the shot. The phone moved with me.");
+    if (CurrentLine==PenRequest) return TEXT("JOSEPH     Could I borrow your pen?");
+    if (CurrentLine==PenThanks) return TEXT("JOSEPH     Thanks. I'll return it before we land.");
     return {};
 }

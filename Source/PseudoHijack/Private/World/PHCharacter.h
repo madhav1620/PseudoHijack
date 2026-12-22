@@ -71,6 +71,7 @@ private:
     void OpenQuestion();
     void LeadQuestion();
     void RestartMission();
+    void AccessOptions();
     void SaveSlot();
     void LoadSlot();
     void SwitchMode();

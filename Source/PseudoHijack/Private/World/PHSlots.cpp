@@ -20,7 +20,7 @@ FString FPHRowEight::SaveStatus() const { return Story->Saves->Message(); }
 void FPHRowEight::OpenSlots(EPHMenu Mode)
 {
     auto& Disk=*Story->Saves;
-    if (Menu!=EPHMenu::Closed || Disk.Prefix.IsEmpty() || Story->Restoring()) return;
+    if (Menu!=EPHMenu::Closed || (Mode!=EPHMenu::Access && Disk.Prefix.IsEmpty()) || Story->Restoring()) return;
     if (Disk.Failed() && Mode==EPHMenu::Save) { Disk.Retry(); return; }
     if (!UGameplayStatics::SetGamePaused(Pawn,true)) return;
     Menu=Mode;
@@ -28,6 +28,7 @@ void FPHRowEight::OpenSlots(EPHMenu Mode)
     Selection=0;
     Confirm=false;
     Notice.Reset();
+    if (Mode==EPHMenu::Access) return;
     if (Mode==EPHMenu::Replay)
     {
         const auto& Parent=Story->Recap(Map.Run);
@@ -54,7 +55,9 @@ void FPHRowEight::OpenSlots(EPHMenu Mode)
 
 void FPHRowEight::StepSlot(int Direction)
 {
-    Selection=(Selection+Direction+Slots.Num())%Slots.Num();
+    const int Count=Menu==EPHMenu::Access ? AccessCount : Slots.Num();
+    if (!Count) return;
+    Selection=(Selection+Direction+Count)%Count;
     Confirm=false;
     Notice.Reset();
 }
@@ -66,8 +69,35 @@ void FPHRowEight::CloseSlots()
     UGameplayStatics::SetGamePaused(Pawn,false);
 }
 
+bool FPHRowEight::Enabled(int Option) const
+{
+    if (!Story) return false;
+    switch (Option)
+    {
+    case 0: return Story->LargeCaptions;
+    case 1: return Story->PauseChoices;
+    case 2: return Story->GentleLook;
+    case 3: return Story->BoostDialogue;
+    default: return false;
+    }
+}
+
 void FPHRowEight::ChooseSlot()
 {
+    if (Menu==EPHMenu::Access)
+    {
+        switch (Selection)
+        {
+        case 0: Story->LargeCaptions=!Story->LargeCaptions; break;
+        case 1:
+            Story->PauseChoices=!Story->PauseChoices;
+            if (Beat==EPHBeat::Question && Story->PauseChoices) Prompt.bPaused=true;
+            break;
+        case 2: Story->GentleLook=!Story->GentleLook; break;
+        case 3: Story->BoostDialogue=!Story->BoostDialogue; break;
+        }
+        return;
+    }
     auto& Disk=*Story->Saves;
     if (Disk.Busy())
     {

@@ -78,6 +78,25 @@ void FPHRowEight::EndConversation()
     }
 }
 
+float FPHRowEight::LineDuration() const
+{
+    if (!Pawn || !Pawn->ScratchLines.IsValidIndex(CurrentLine)) return 0;
+    const auto* Wave=Pawn->ScratchLines[CurrentLine].Get();
+    return Wave ? Wave->GetDuration() : (Asking() ? 1.3f : 3.f);
+}
+
+bool FPHRowEight::SpeakingLine() const
+{
+    return CurrentLine!=INDEX_NONE && LineTime<LineDuration()+.14f;
+}
+
+void FPHRowEight::ReplaySpeech()
+{
+    if (Beat!=EPHBeat::Testimony || Menu!=EPHMenu::Closed) return;
+    if (Face.IsValid()) Face->ClearMorphTargets();
+    React();
+}
+
 void FPHRowEight::PlayLine(int32 Index)
 {
     if (Voice.IsValid()) Voice->Stop();
@@ -86,7 +105,7 @@ void FPHRowEight::PlayLine(int32 Index)
     LineTime=0;
     USoundWave* Sound=Pawn->ScratchLines[Index];
     if (!Sound) return;
-    auto* Player=UGameplayStatics::CreateSound2D(Pawn,Sound,.86f);
+    auto* Player=UGameplayStatics::CreateSound2D(Pawn,Sound,Enabled(3) ? 1.24f : .86f);
     if (!Player) return; // Captions and pose timing still work with audio disabled.
     Voice=Player;
     if (!FApp::UseFixedTimeStep())
@@ -95,7 +114,7 @@ void FPHRowEight::PlayLine(int32 Index)
             [this](const UAudioComponent* Source,const USoundWave* Wave,float Fraction)
             {
                 if (Voice.Get()==Source && Wave && Fraction>0 && Fraction<1)
-                    LineTime=Fraction*Wave->GetDuration();
+                    LineTime=FMath::Max(LineTime,Fraction*Wave->GetDuration());
             });
     }
     Player->Play();
@@ -111,20 +130,17 @@ void FPHRowEight::TickConversation(float Dt)
     if (Beat!=EPHBeat::Question && Beat!=EPHBeat::Testimony) return;
     FaceTime+=Dt;
     LineTime+=Dt;
-    if (Asking())
-    {
-        const auto* Question=Pawn->ScratchLines[CurrentLine].Get();
-        if (LineTime>=(Question ? Question->GetDuration() : 1.3f)+.14f) PlayLine(CurrentLine+2);
-    }
+    if (Asking() && !SpeakingLine()) PlayLine(CurrentLine+2);
     if (!Face.IsValid() || !Closeup.IsValid()) return;
     auto* Body=Face.Get();
-    const bool Speaking=CurrentLine==2 || CurrentLine==3;
+    const bool Speaking=(CurrentLine==2 || CurrentLine==3) && LineTime<LineDuration();
     float Open=0,Roundness=0;
     if (Speaking)
     {
         const TConstArrayView<FSpeechKey> Keys=CurrentLine==3 ?
             TConstArrayView<FSpeechKey>(TaraLeadKeys) : TConstArrayView<FSpeechKey>(TaraOpenKeys);
-        const float Ms=LineTime*1000;
+        // Map the phoneme track to the cooked take, including its closed-mouth tail.
+        const float Ms=LineTime*Keys.Last().Ms/FMath::Max(LineDuration(),.001f);
         // Anticipate the next phone briefly, with a closed mouth across pauses.
         for (int32 I=1; I<Keys.Num(); ++I)
         {

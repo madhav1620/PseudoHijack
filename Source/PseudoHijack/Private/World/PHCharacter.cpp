@@ -83,7 +83,7 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         auto* A = Action(EInputActionValueType::Boolean);
         Controls->MapKey(A,Key);
         Controls->MapKey(A,Pad);
-        A->bTriggerWhenPaused=Key==EKeys::One || Key==EKeys::Two || Key==EKeys::E || Key==EKeys::Q;
+        A->bTriggerWhenPaused=Key==EKeys::One || Key==EKeys::Two || Key==EKeys::E || Key==EKeys::Q || Key==EKeys::F1;
         return A;
     };
     auto* Sprint = Button(EKeys::LeftShift,EKeys::Gamepad_LeftShoulder);
@@ -102,6 +102,7 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::Two,EKeys::Gamepad_RightTrigger),ETriggerEvent::Started,this,&ThisClass::LeadQuestion);
     Enhanced->BindAction(Button(EKeys::R,EKeys::Gamepad_Special_Right),ETriggerEvent::Started,this,&ThisClass::RestartMission);
     Enhanced->BindAction(Button(EKeys::F2,EKeys::Gamepad_Special_Left),ETriggerEvent::Started,this,&ThisClass::SwitchMode);
+    Enhanced->BindAction(Button(EKeys::F1,EKeys::Gamepad_RightThumbstick),ETriggerEvent::Started,this,&ThisClass::AccessOptions);
 #if WITH_DEV_AUTOMATION_TESTS
     auto* Debug=Action(EInputActionValueType::Boolean);
     Controls->MapKey(Debug,EKeys::F3);
@@ -132,8 +133,16 @@ void APHCharacter::LeadQuestion()
     else if (Mission.Active()) Mission.Answer(1);
 }
 
+void APHCharacter::AccessOptions()
+{
+    if (!Mission.Active()) return;
+    if (Mission.Menu==EPHMenu::Access) Mission.CloseSlots();
+    else Mission.OpenSlots(EPHMenu::Access);
+}
+
 void APHCharacter::RestartMission()
 {
+    if (Mission.Active() && Mission.Beat==EPHBeat::Approach) { Mission.RetryApproach(); return; }
     if (Intervention.Stage()==EPHDrill::Debrief)
     {
         Intervention.Reset();
@@ -244,6 +253,7 @@ void APHCharacter::Look(const FInputActionValue& Value)
     if (bTaraView || Intervention.InScene() || Mission.Locked()) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
+    if (Mission.Active() && Mission.Enabled(2)) V*=.6;
     R.Yaw += V.X*0.14;
     R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch)+V.Y*0.14,-40.,25.);
     Controller->SetControlRotation(R);
@@ -296,6 +306,7 @@ void APHCharacter::StartRehearsal()
 void APHCharacter::Cover()
 {
     if (Mission.Menu!=EPHMenu::Closed) { Mission.CloseSlots(); return; }
+    if (Mission.Active() && Mission.Beat==EPHBeat::Testimony) { Mission.ReplaySpeech(); return; }
     if (Mission.Beat==EPHBeat::Boarding) return;
     if (Mission.Map.Active()) { Mission.Map.Close(); return; }
     if (Mission.Review.Active()) { Mission.Review.Close(); return; }

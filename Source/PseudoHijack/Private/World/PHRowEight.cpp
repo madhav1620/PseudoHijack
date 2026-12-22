@@ -1,4 +1,5 @@
 #include "World/PHRowEight.h"
+#include "InputActionValue.h"
 #include "Dialogue/PHTaraDialogue.h"
 #include "World/PHCharacter.h"
 #include "Session/PHNarrativeSubsystem.h"
@@ -62,6 +63,7 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
         Route=FPHStorySnapshot::PathFromId(Story->Resume.Route);
         Retries=Story->Resume.Retries;
         Prompt.Begin(Record,TEXT("A"));
+        Prompt.bPaused=Story->PauseChoices;
         Beat=EPHBeat::Question;
         StartConversation();
     }
@@ -92,8 +94,17 @@ void FPHRowEight::ShowReport()
     Beat=EPHBeat::Report;
 }
 
+void FPHRowEight::RetryApproach()
+{
+    if (Beat!=EPHBeat::Approach || Menu!=EPHMenu::Closed || Story->Restoring()) return;
+    ResetApproach();
+    RetryHint=TEXT("Row 10     /     Try the left aisle or blend with the group.");
+    Warning=2.5f;
+}
+
 void FPHRowEight::ResetApproach()
 {
+    Pawn->Run(FInputActionValue(false));
     Pawn->UnCrouch();
     Pawn->GetCharacterMovement()->StopMovementImmediately();
     Pawn->ConsumeMovementInputVector();
@@ -345,6 +356,11 @@ void FPHRowEight::Tick(float Dt)
             P.X<1190 && P.Y>100 ? TEXT("Forward limit") : TEXT("Rear timing");
         if (Pawn->bSenseDebug) UE_LOG(LogTemp,Display,TEXT("PHSense retry=%s at=%s"),LastRetry,*P.ToCompactString());
 #endif
+        RetryHint=FaizSense.Notice==EPHNotice::Detected ?
+            TEXT("Faiz spotted you. Crouch before leaving row 10.") :
+            P.X<1120 && Route==EPHPath::None ? TEXT("You reached row 08 exposed. Blend at row 10 first.") :
+            P.X<1190 && P.Y>100 ? TEXT("The front crossing is watched. Stay in the left aisle.") :
+            TEXT("The distraction ended. Cross back while the timer is running.");
         ++Retries;
         ResetApproach();
         Warning=3;
@@ -403,6 +419,7 @@ void FPHRowEight::Use()
     if (NearTara())
     {
         if (!Prompt.Begin(Record,TEXT("A"))) return;
+        Prompt.bPaused=Story->PauseChoices;
         Story->Checkpoint(Prompt.Id,Route,Retries);
         Pawn->GetCharacterMovement()->StopMovementImmediately();
         Pawn->ConsumeMovementInputVector();
@@ -536,7 +553,7 @@ FString FPHRowEight::Caption() const
         if (Clock<6.5) return TEXT("FAIZ     Someone else is flying this plane.");
         return TEXT("MEERA     Did you see the man in the yellow raincoat?");
     }
-    if (Beat==EPHBeat::Approach && Warning>0) return TEXT("FAIZ     Back to your seat. Now.      /      Retry from row 10");
+    if (Beat==EPHBeat::Approach && Warning>0 && !CanCatch()) return RetryHint;
     if (Beat==EPHBeat::Approach && Bottle==EPHBottle::Rolling)
         return TEXT("[A bottle rolls toward the right aisle.]");
     if (Beat==EPHBeat::Approach && Bottle==EPHBottle::Spilled && SpillAge<2.2f)

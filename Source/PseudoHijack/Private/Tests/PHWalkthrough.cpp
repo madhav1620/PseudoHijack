@@ -51,6 +51,17 @@ void RunPHWalkthrough(UWorld* World)
         case 0:
             if (Visit==0)
             {
+                M.OpenSlots(EPHMenu::Access);
+                if (!Check(TEXT("AccessPanel"),M.Menu==EPHMenu::Access && M.Slots.IsEmpty())) return;
+                M.StepSlot(-1);
+                if (!Check(TEXT("AccessWrap"),M.Selection==3)) return;
+                for (int I=0; I<M.AccessCount; ++I)
+                {
+                    M.StepSlot(1);
+                    M.ChooseSlot();
+                    if (!Check(TEXT("Setting"),M.Enabled(I))) return;
+                }
+                M.CloseSlots();
                 if (Check(TEXT("Boarding"),M.Active() && M.Beat==EPHBeat::Boarding)) Press(EKeys::F2);
                 return;
             }
@@ -112,10 +123,12 @@ void RunPHWalkthrough(UWorld* World)
             break;
         case 2:
             if (Visit==2) Walk(EKeys::W,M.Retries==1);
+            else if (Blend) Press(EKeys::R);
             else Next();
             break;
         case 3:
             if (Age<4) break;
+            if (Blend && !Check(TEXT("ManualRetry"),M.Caption().StartsWith(TEXT("Row 10")) && M.Boarding.Pen)) return;
             if (!Check(TEXT("Anchor"),P.X>1310 && M.Record.Revision==1 && M.Retries==(Visit==2 ? 1 : 0))) return;
             if (Rear) Next();
             else Press(Blend ? EKeys::E : EKeys::C);
@@ -140,7 +153,8 @@ void RunPHWalkthrough(UWorld* World)
             if (Check(TEXT("ReachedTara"),M.Route==Path && M.Retries==(Visit==2 ? 1 : 0))) Press(EKeys::E);
             break;
         case 11:
-            if (Check(TEXT("Question"),M.Beat==EPHBeat::Question)) Press(Blend ? EKeys::Two : EKeys::One);
+            if (Check(TEXT("Question"),M.Beat==EPHBeat::Question && M.Prompt.bPaused &&
+                M.Prompt.Remaining==M.Prompt.Duration && M.Enabled(0))) Press(Blend ? EKeys::Two : EKeys::One);
             break;
         case 12: case 13: case 14:
             if (Check(TEXT("Witness"),M.Beat==EPHBeat::Testimony && M.Speaker==Step-12)) Press(EKeys::E);

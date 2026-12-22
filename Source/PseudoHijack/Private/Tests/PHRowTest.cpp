@@ -310,7 +310,14 @@ void RunPHRowTest(UWorld* World)
             Check(TEXT("WitnessPerformance"),Peak>.2f && M.MouthWeight()<.01f &&
                 M.Caption().StartsWith(TEXT("TARA")) && PC->GetViewTarget()!=Pawn);
             Check(TEXT("SingleCommit"),Story->GetSnapshot().Revision==2 && M.Speaker==0);
+            Key(EKeys::Q,true);
+            Stage=160;
+            break;
+        case 160:
+            Check(TEXT("ReplaySpeech"),M.SpeakingLine() && M.Asking()!=Silent &&
+                M.Speaker==0 && Story->GetSnapshot().Revision==2 && PC->GetViewTarget()!=Pawn);
             Key(EKeys::E,true);
+            Stage=17;
             break;
         case 17:
             Check(TEXT("CameraReturn"),PC->GetViewTarget()==Pawn && M.MouthWeight()<.01f &&
