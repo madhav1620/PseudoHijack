@@ -33,13 +33,36 @@ void FPHRowEight::Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* 
 {
     Pawn=Player;
     Story=Session;
+    Story->StartCampaign();
     Record=Story->GetSnapshot();
     BuildFigures(Rig);
     ResetApproach();
+    if (Story->Resume.Prompt==TEXT("A") || Story->Resume.Anchor()==TEXT("Testimony"))
+        Pawn->SetActorLocation(FVector(1125,-18,RowTenAnchor.Z));
     if (Record.Question!=EPHQuestion::Unasked)
     {
         TaraCaption=FPHTaraDialogue::Read(Record).Caption;
-        ShowReport();
+        if (Story->Resume.Anchor()==TEXT("Testimony"))
+        {
+            Beat=EPHBeat::Testimony;
+            Speaker=Story->Resume.Delivered;
+            StartConversation();
+            React();
+        }
+        else ShowReport();
+    }
+    else if (Story->Resume.Prompt==TEXT("A"))
+    {
+        Route=FPHStorySnapshot::PathFromId(Story->Resume.Route);
+        Retries=Story->Resume.Retries;
+        Prompt.Begin(Record,TEXT("A"));
+        Beat=EPHBeat::Question;
+        StartConversation();
+    }
+    else if (Story->Resume.Anchor()==TEXT("RowTen"))
+    {
+        Retries=Story->Resume.Retries;
+        Beat=EPHBeat::Approach;
     }
     else StartOpening();
 }
@@ -240,6 +263,7 @@ bool FPHRowEight::GroupClear() const
 
 void FPHRowEight::Tick(float Dt)
 {
+    if (Menu!=EPHMenu::Closed || Story->Restoring()) return;
     Clock+=Dt;
     TickConversation(Dt);
     if (Ring.IsValid() && Clock>=2.4f && Beat==EPHBeat::Intro) { Ring->Stop(); Ring.Reset(); }
@@ -333,7 +357,11 @@ void FPHRowEight::Use()
     if (Beat==EPHBeat::Testimony)
     {
         if (++Speaker>=3) { EndConversation(); ShowReport(); }
-        else React();
+        else
+        {
+            Story->Checkpoint(NAME_None,EPHPath::None,0,Speaker);
+            React();
+        }
         return;
     }
     if (Beat!=EPHBeat::Approach) return;
@@ -341,6 +369,7 @@ void FPHRowEight::Use()
     if (NearTara())
     {
         if (!Prompt.Begin(Record,TEXT("A"))) return;
+        Story->Checkpoint(Prompt.Id,Route,Retries);
         Pawn->GetCharacterMovement()->StopMovementImmediately();
         Pawn->ConsumeMovementInputVector();
         ReportDelay=ReportFlash=0;

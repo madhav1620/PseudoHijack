@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Story/PHStory.h"
+#include "Session/PHCheckpoint.h"
 #include "PHNarrativeSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPHStoryEvent, const FPHStorySnapshot&, Snapshot);
@@ -14,6 +14,12 @@ class UPHNarrativeSubsystem : public UGameInstanceSubsystem
 
 public:
     void EnterCabin();
+    TSharedRef<FPHCheckpointStore> Saves=MakeShared<FPHCheckpointStore>();
+    FPHCheckpoint Resume;
+    void StartCampaign();
+    void Checkpoint(FName Prompt=NAME_None,EPHPath Path=EPHPath::None,int Attempts=0,int Lines=0);
+    bool LoadCheckpoint(FPHCheckpoint Point);
+    bool Restoring() const { return bRestoring; }
     bool bDrills=false;
     bool bOpenedRehearsal=false;
     EPHCommit CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut,
@@ -55,4 +61,5 @@ private:
     TArray<FPHStorySnapshot> CompletedPrototypes;
     FPHStory Story;
     bool bPublishing = false;
+    bool bRestoring=false,bCampaign=false;
 };

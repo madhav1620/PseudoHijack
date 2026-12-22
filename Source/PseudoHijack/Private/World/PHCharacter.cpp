@@ -83,6 +83,7 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         auto* A = Action(EInputActionValueType::Boolean);
         Controls->MapKey(A,Key);
         Controls->MapKey(A,Pad);
+        A->bTriggerWhenPaused=Key==EKeys::One || Key==EKeys::Two || Key==EKeys::E || Key==EKeys::Q;
         return A;
     };
     auto* Sprint = Button(EKeys::LeftShift,EKeys::Gamepad_LeftShoulder);
@@ -95,8 +96,8 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->BindAction(Button(EKeys::V,EKeys::Gamepad_RightShoulder),ETriggerEvent::Started,this,&ThisClass::SwapShoulder);
     Enhanced->BindAction(Button(EKeys::T,EKeys::Gamepad_FaceButton_Top),ETriggerEvent::Started,this,&ThisClass::ToggleTara);
     Enhanced->BindAction(Button(EKeys::Tab,EKeys::Gamepad_DPad_Up),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Toggle);
-    Enhanced->BindAction(Button(EKeys::F5,EKeys::Gamepad_DPad_Left),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Save);
-    Enhanced->BindAction(Button(EKeys::F9,EKeys::Gamepad_DPad_Right),ETriggerEvent::Started,Inventory.Get(),&UPHInventory::Restore);
+    Enhanced->BindAction(Button(EKeys::F5,EKeys::Gamepad_DPad_Left),ETriggerEvent::Started,this,&ThisClass::SaveSlot);
+    Enhanced->BindAction(Button(EKeys::F9,EKeys::Gamepad_DPad_Right),ETriggerEvent::Started,this,&ThisClass::LoadSlot);
     Enhanced->BindAction(Button(EKeys::One,EKeys::Gamepad_DPad_Down),ETriggerEvent::Started,this,&ThisClass::OpenQuestion);
     Enhanced->BindAction(Button(EKeys::Two,EKeys::Gamepad_RightTrigger),ETriggerEvent::Started,this,&ThisClass::LeadQuestion);
     Enhanced->BindAction(Button(EKeys::R,EKeys::Gamepad_Special_Right),ETriggerEvent::Started,this,&ThisClass::RestartMission);
@@ -119,12 +120,14 @@ void APHCharacter::ToggleSenseDebug()
 
 void APHCharacter::OpenQuestion()
 {
+    if (Mission.Menu!=EPHMenu::Closed) { Mission.StepSlot(-1); return; }
     if (Intervention.InScene()) Intervention.Preview(EPHDecision::Talk);
     else if (Mission.Active()) Mission.Answer(0);
 }
 
 void APHCharacter::LeadQuestion()
 {
+    if (Mission.Menu!=EPHMenu::Closed) { Mission.StepSlot(1); return; }
     if (Intervention.InScene()) Intervention.Preview(EPHDecision::Intervene);
     else if (Mission.Active()) Mission.Answer(1);
 }
@@ -291,6 +294,7 @@ void APHCharacter::StartRehearsal()
 
 void APHCharacter::Cover()
 {
+    if (Mission.Menu!=EPHMenu::Closed) { Mission.CloseSlots(); return; }
     if (Mission.Map.Active()) { Mission.Map.Close(); return; }
     if (Mission.Review.Active()) { Mission.Review.Close(); return; }
     if (Intervention.InScene())
@@ -336,6 +340,7 @@ void APHCharacter::Cover()
 
 void APHCharacter::Vault()
 {
+    if (Mission.Map.Active() && Mission.Map.Chapter==1) { Mission.OpenSlots(EPHMenu::Replay); return; }
     if (Intervention.InScene()) { Intervention.CycleSupport(); return; }
     if (Mission.Active()) { Mission.ToggleTime(); return; }
     if (Gesture.Kind==EPHGesture::Assist || bTaraView || Vaulting() || !NearCart() || !GetCharacterMovement()->IsMovingOnGround()) return;
@@ -359,6 +364,7 @@ void APHCharacter::Vault()
 
 void APHCharacter::Interact()
 {
+    if (Mission.Menu!=EPHMenu::Closed) { Mission.ChooseSlot(); return; }
     if (Intervention.InScene())
     {
         Intervention.Confirm();

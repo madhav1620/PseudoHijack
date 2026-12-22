@@ -21,6 +21,32 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         GetTextSize(Line,Width,Height,GEngine->GetMediumFont(),Size);
         DrawText(Line,Color,(X-(Center ? Width*.5f : 0))*S,Y*S,GEngine->GetMediumFont(),Size*S);
     };
+    if (M.Menu!=EPHMenu::Closed)
+    {
+        Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.82f));
+        const float X=C-465,Y=H*.5f-255;
+        Panel(X,Y,930,510,Ink);
+        Panel(X,Y,930,4,Gold);
+        Text(M.Menu==EPHMenu::Load ? TEXT("Resume a checkpoint") : M.Menu==EPHMenu::Save ?
+            TEXT("Save your progress") : TEXT("Replay chapter"),X+40,Y+25,1.8f,Paper);
+        Text(FString::Printf(TEXT("%02d   /   %02d"),M.Selection+1,M.Slots.Num()),X+775,Y+35,1.1f,Gold);
+        const int First=FMath::Clamp(M.Selection-1,0,FMath::Max(0,M.Slots.Num()-3));
+        for (int I=First; I<FMath::Min(First+3,M.Slots.Num()); ++I)
+        {
+            const auto& Slot=M.Slots[I];
+            const float Top=Y+94+90*(I-First);
+            const bool Selected=I==M.Selection;
+            Panel(X+40,Top,850,79,Selected ? FLinearColor(.04f,.116f,.145f) : FLinearColor(.017f,.032f,.052f));
+            if (Selected) Panel(X+40,Top,4,79,Gold);
+            Text(Slot.Title,X+62,Top+10,1.f,Selected ? Gold : Mint);
+            Text(Slot.Pair.Description(),X+62,Top+39,1.11f,Paper);
+        }
+        Text(!M.Notice.IsEmpty() ? M.Notice : M.Menu==EPHMenu::Replay ? TEXT("Your choices and evidence stay with this run.") :
+            TEXT("1 / D-pad down    Previous          2 / RT    Next"),X+40,Y+378,1.11f,Gold);
+        Text(M.Confirm ? TEXT("E / X    Confirm") : TEXT("E / X    Select"),X+40,Y+444,1.2f,Mint);
+        Text(TEXT("Q / LT    Cancel"),X+690,Y+444,1.2f,Paper);
+        return;
+    }
     if (M.Map.Active())
     {
         DrawChapterMap(Player);
@@ -31,9 +57,15 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         DrawInvestigation(Player);
         return;
     }
+    auto SaveHint=[&]()
+    {
+        const auto Status=M.SaveStatus();
+        Text(Status.IsEmpty() ? TEXT("F5   Save     /     F9   Load") : Status,C,46,1.08f,Status.StartsWith(TEXT("Unsaved")) ? Red : Mint,true);
+    };
     if (M.Beat==EPHBeat::Report)
     {
         Panel(0,0,W,H,FLinearColor(.003f,.008f,.016f,.85f));
+        SaveHint();
         const float X=C-520,Y=H*.5f-270;
         Panel(X,Y,1040,540,Ink);
         Panel(X,Y,1040,4,Gold);
@@ -100,12 +132,14 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Panel(0,0,W,66,Ink);
         Panel(0,H-66,W,66,Ink);
         Text(TEXT("AAJ 406    /    SOMEONE IN YELLOW"),42,21,1.08f,Gold);
+        Text(TEXT("F9 / D-pad right    Load"),C,21,1.f,Mint,true);
         Text(TEXT("F2 / View    Training cabin"),W-304,21,1.f,Paper);
         Panel(C-448,H-150,896,62,Ink);
         Text(M.Caption(),C,H-134,1.26f,Paper,true);
         Text(TEXT("E / X    Skip opening"),W-258,H-45,1.06f,Gold);
         return;
     }
+    SaveHint();
     Panel(36,34,404,90,Ink);
     Panel(36,34,4,90,Gold);
     Text(TEXT("AAJ 406     /     SOMEONE IN YELLOW"),58,48,1.f,Gold);

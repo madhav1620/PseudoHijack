@@ -8,7 +8,7 @@ void UPHNarrativeSubsystem::Publish(FPHStoryEvent& Event)
 
 void UPHNarrativeSubsystem::ReplayPrototype()
 {
-    if (bPublishing || Story.Read().Question==EPHQuestion::Unasked) return;
+    if (bRestoring || bPublishing || Story.Read().Question==EPHQuestion::Unasked) return;
     CompletedPrototypes.Add(Story.Read());
     Story=FPHStory();
 }
@@ -18,6 +18,7 @@ void UPHNarrativeSubsystem::EnterCabin()
     check(IsInGameThread());
     if (!bPublishing)
     {
+        bRestoring=false;
         Story.EnterCabin();
         Publish(SceneRestored);
     }
@@ -36,13 +37,14 @@ EPHCommit UPHNarrativeSubsystem::ExpireQuestion(FGuid SceneInstance)
 EPHCommit UPHNarrativeSubsystem::CommitQuestion(FGuid SceneInstance, EPHQuestion Question, bool bTimedOut, EPHPath Route, int32 Challenges)
 {
     check(IsInGameThread());
-    if (bPublishing)
+    if (bRestoring || bPublishing)
     {
         return EPHCommit::Busy;
     }
     const EPHCommit Result = Story.AskTara(SceneInstance, Question, bTimedOut, Route, Challenges);
     if (Result == EPHCommit::Applied)
     {
+        Checkpoint();
         Publish(DecisionCommitted);
     }
     else if (Result == EPHCommit::Conflict)
@@ -55,13 +57,14 @@ EPHCommit UPHNarrativeSubsystem::CommitQuestion(FGuid SceneInstance, EPHQuestion
 EPHCommit UPHNarrativeSubsystem::RecordBell(FGuid SceneInstance)
 {
     check(IsInGameThread());
-    if (bPublishing)
+    if (bRestoring || bPublishing)
     {
         return EPHCommit::Busy;
     }
     const EPHCommit Result = Story.RecordBell(SceneInstance);
     if (Result == EPHCommit::Applied)
     {
+        Checkpoint();
         Publish(EvidenceRecorded);
     }
     return Result;
@@ -70,18 +73,26 @@ EPHCommit UPHNarrativeSubsystem::RecordBell(FGuid SceneInstance)
 EPHCommit UPHNarrativeSubsystem::RecordAccounts(FGuid Instance)
 {
     check(IsInGameThread());
-    if (bPublishing) return EPHCommit::Busy;
+    if (bRestoring || bPublishing) return EPHCommit::Busy;
     const auto Result=Story.RecordAccounts(Instance);
-    if (Result==EPHCommit::Applied) Publish(EvidenceRecorded);
+    if (Result==EPHCommit::Applied)
+    {
+        Checkpoint(NAME_None,EPHPath::None,0,3);
+        Publish(EvidenceRecorded);
+    }
     return Result;
 }
 
 EPHCommit UPHNarrativeSubsystem::CommitDecision(FGuid Instance,const FPHDecisionRecord& Decision)
 {
     check(IsInGameThread());
-    if (bPublishing) return EPHCommit::Busy;
+    if (bRestoring || bPublishing) return EPHCommit::Busy;
     const auto Result=Story.Commit(Instance,Decision);
-    if (Result==EPHCommit::Applied) Publish(DecisionCommitted);
+    if (Result==EPHCommit::Applied)
+    {
+        Checkpoint(NAME_None,EPHPath::None,0,Resume.Delivered);
+        Publish(DecisionCommitted);
+    }
     return Result;
 }
 

@@ -83,8 +83,8 @@ void APHAisleHUD::DrawChapterMap(APHCharacter* Player)
     Text(TEXT("RECAP"),58,570,.95f,Path,185);
     Text(Map.Summary,58,601,1.18f,Paper,1180);
     Text(Map.Reached>1 ? TEXT("1 / D-pad down    Previous     2 / RT    Next") :
-        TEXT("Unvisited branches stay locked."),36,670,1.07f,Paper,480);
-    Text(Map.RunCount==1 ? TEXT("First run this session") :
+        TEXT("Space / A    Replay in a new run"),36,670,1.07f,Paper,480);
+    Text(Map.RunCount==1 ? TEXT("First completed run") :
         Map.Run==Map.RunCount-1 ? TEXT("E / X    Current run") : TEXT("E / X    Previous run"),
         665,670,1.1f,Path,345,true);
     Text(TEXT("Q / LT    Field notes"),1054,670,1.07f,Paper,211);

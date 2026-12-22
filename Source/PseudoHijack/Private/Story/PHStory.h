@@ -82,6 +82,8 @@ struct FPHStorySnapshot
     UPROPERTY(BlueprintReadOnly, Category="Story") FName Ending;
     FName Option(FName Id) const;
     EPHPath Approach() const;
+    static FName PathId(EPHPath Path);
+    static EPHPath PathFromId(FName Id);
 };
 
 // Value-only rules. Only the game-instance subsystem owns the live record.

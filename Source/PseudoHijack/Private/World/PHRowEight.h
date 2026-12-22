@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Story/PHStory.h"
+#include "Session/PHCheckpoint.h"
 #include "Story/PHInvestigation.h"
 #include "Story/PHChapterMap.h"
 #include "Dialogue/PHTimedChoice.h"
@@ -13,12 +13,28 @@ class UPHNarrativeSubsystem;
 class UAudioComponent;
 
 enum class EPHBeat { Intro, Approach, Question, Testimony, Report };
+enum class EPHMenu { Closed, Save, Load, Replay };
+struct FPHSlot
+{
+    FString Key,Title;
+    FPHSavePair Pair;
+};
 enum class EPHBottle { Ready, Rolling, Caught, Spilled };
 
 struct FPHRowEight
 {
     void Begin(APHCharacter* Player,AActor* Rig,UPHNarrativeSubsystem* Session);
     void Tick(float Dt);
+    void OpenSlots(EPHMenu Mode);
+    void CloseSlots();
+    void ChooseSlot();
+    void StepSlot(int Direction);
+    FString SaveStatus() const;
+    EPHMenu Menu=EPHMenu::Closed;
+    bool Confirm=false;
+    int Selection=0;
+    TArray<FPHSlot> Slots;
+    FString Notice;
     void Use();
     void ToggleMap();
     void Answer(int32 Index);

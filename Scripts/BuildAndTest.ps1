@@ -66,6 +66,9 @@ foreach ($file in 'Tara.csv','Tara.json','InkNotices.txt') {
         throw "Missing packaged dialogue file $file"
     }
 }
+$saveTest = @('-PHSaveTest',"-PHSaveID=$([guid]::NewGuid().ToString('N'))",'-windowed','-ResX=1280','-ResY=720')
+Test-Session SaveWrite $game $saveTest 'PHSaveTest: PASS'
+Test-Session SaveRead $game ($saveTest + '-PHSaveRead') 'PHSaveTest: PASS'
 Test-Session Ink $game @('-PHInkTest','-windowed','-ResX=1280','-ResY=720') 'PHInkTest: PASS'
 $opening = @('-PHOpeningTest','-UseFixedTimeStep','-FPS=30','-windowed','-ForceRes','-ResX=1280','-ResY=720')
 Test-Session Opening $game $opening 'PHOpeningTest: PASS'

@@ -52,9 +52,18 @@ FName FPHStorySnapshot::Option(FName Id) const
 
 EPHPath FPHStorySnapshot::Approach() const
 {
-    if (Decisions.Num())
-        for (int I=0; I<UE_ARRAY_COUNT(Approaches); ++I)
-            if (Decisions[0].Route==Approaches[I]) return static_cast<EPHPath>(I);
+    return Decisions.Num() ? PathFromId(Decisions[0].Route) : EPHPath::None;
+}
+
+FName FPHStorySnapshot::PathId(EPHPath Path)
+{
+    return Approaches[static_cast<int>(Path)];
+}
+
+EPHPath FPHStorySnapshot::PathFromId(FName Id)
+{
+    for (int I=0; I<UE_ARRAY_COUNT(Approaches); ++I)
+        if (Id==Approaches[I]) return static_cast<EPHPath>(I);
     return EPHPath::None;
 }
 

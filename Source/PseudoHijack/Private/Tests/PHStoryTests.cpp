@@ -84,6 +84,36 @@ bool FPHHistoryTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPHCheckpointTest,"PseudoHijack.Story.Checkpoints",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPHCheckpointTest::RunTest(const FString&)
+{
+    FPHStory Run;
+    Run.EnterCabin();
+    const auto Id=Run.Read().SceneInstance;
+    Run.RecordBell(Id);
+    Run.AskTara(Id,EPHQuestion::Open,true,EPHPath::Spill,2);
+    FPHCheckpoint P,Loaded;
+    P.State=Run.Read();
+    const auto Legacy=P.Encode(0);
+    TestTrue(TEXT("Migration on copy"),FPHCheckpoint::Decode(Legacy,Loaded)==EPHRead::Valid &&
+        Loaded.Encode()==P.Encode() && Legacy==P.Encode(0));
+    TestTrue(TEXT("Newer schema"),FPHCheckpoint::Decode(P.Encode(2),Loaded)==EPHRead::Future);
+    auto Broken=P.Encode();
+    Broken.Last()^=1;
+    TestTrue(TEXT("Checksum"),FPHCheckpoint::Decode(Broken,Loaded)==EPHRead::Invalid);
+    P.State.Evidence[0].Source=TEXT("Unknown");
+    TestTrue(TEXT("Wrong provenance"),FPHCheckpoint::Decode(P.Encode(),Loaded)==EPHRead::Invalid);
+    P.State=Run.Read();
+    P.State.Decisions[0].Revision++;
+    TestTrue(TEXT("Wrong order"),FPHCheckpoint::Decode(P.Encode(),Loaded)==EPHRead::Invalid);
+    P.State=Run.Read();
+    P.State.Decisions[0].Option=TEXT("Invalid");
+    TestTrue(TEXT("Unknown option"),FPHCheckpoint::Decode(P.Encode(),Loaded)==EPHRead::Invalid);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPHOutcomesTest, "PseudoHijack.Story.AllHistories",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
@@ -101,18 +131,47 @@ bool FPHOutcomesTest::RunTest(const FString& Parameters)
         FPHStory Run;
         Run.EnterCabin();
         Run.RecordBell(Run.Read().SceneInstance);
+        auto RoundTrip=[&]()
+        {
+            FPHCheckpoint P,Loaded;
+            P.State=Run.Read();
+            const auto Bytes=P.Encode();
+            return FPHCheckpoint::Decode(Bytes,Loaded)==EPHRead::Valid &&
+                Loaded.State.Ending==P.State.Ending && Run.Restore(Loaded.State) &&
+                Run.Read().SceneInstance!=P.State.SceneInstance && Run.Read().RunId==P.State.RunId;
+        };
         for (int I=0; I<7; ++I)
         {
             FPHDecisionRecord D;
             D.Id=FName(*FString::Chr(TCHAR('A'+I)));
             D.Option=I==6 ? Page : (Bits & (32>>I)) ? Yes[I] : No[I];
+            if (!RoundTrip()) { AddError(TEXT("Pre-commit checkpoint")); return false; }
             const auto Instance=Run.Read().SceneInstance;
             if (Run.Commit(Instance,D)!=EPHCommit::Applied || Run.Commit(Instance,D)!=EPHCommit::Duplicate)
             {
                 AddError(FString::Printf(TEXT("Commit failed at %d mask %d"),I,Bits));
                 return false;
             }
-            if (I==0) Run.RecordAccounts(Instance);
+            if (!RoundTrip()) { AddError(TEXT("Post-commit checkpoint")); return false; }
+            if (I==0) Run.RecordAccounts(Run.Read().SceneInstance);
+            if (I==6)
+            {
+                FPHCheckpoint Parent;
+                Parent.State=Run.Read();
+                Parent.Delivered=3;
+                const auto Original=Parent.Encode();
+                for (int J=1; J<=4; ++J)
+                {
+                    FPHCheckpoint Child,Read;
+                    const int Count[]={0,1,3,5};
+                    if (!Parent.Entry(J,Child) || Child.Parent!=Parent.State.RunId ||
+                        Child.State.RunId==Child.Parent || Child.State.Decisions.Num()!=Count[J-1] ||
+                        Child.Delivered!=(J==1 ? 0 : 3) || (J==1 && Child.State.Evidence.Num()) ||
+                        !Child.State.Ending.IsNone() || FPHCheckpoint::Decode(Child.Encode(),Read)!=EPHRead::Valid ||
+                        Original!=Parent.Encode())
+                    { AddError(TEXT("Chapter fork")); return false; }
+                }
+            }
             FPHChapterMap Map;
             Map.Show(Run.Read(),4);
             const int32 ExpectedChapter[]={1,2,2,3,3,4,4};

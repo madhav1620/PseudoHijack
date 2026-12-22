@@ -71,6 +71,8 @@ private:
     void OpenQuestion();
     void LeadQuestion();
     void RestartMission();
+    void SaveSlot();
+    void LoadSlot();
     void SwitchMode();
     void SwapShoulder();
     void UpdateBodyVisibility(const FVector& Eye);
