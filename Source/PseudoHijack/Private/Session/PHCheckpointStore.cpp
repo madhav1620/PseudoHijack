@@ -10,7 +10,8 @@ namespace
 FPHCheckpointStore::FPHCheckpointStore()
 {
 #if WITH_DEV_AUTOMATION_TESTS
-    if (FParse::Param(FCommandLine::Get(),TEXT("PHSaveTest")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("PHSaveTest")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("PHStatementTest")))
     {
         FString Token;
         FGuid Id;

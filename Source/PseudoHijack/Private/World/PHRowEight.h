@@ -12,7 +12,7 @@ class APHCharacter;
 class UPHNarrativeSubsystem;
 class UAudioComponent;
 
-enum class EPHBeat { Intro, Approach, Question, Testimony, Report };
+enum class EPHBeat { Intro, Approach, Question, Testimony, Report, Statement };
 enum class EPHMenu { Closed, Save, Load, Replay };
 struct FPHSlot
 {

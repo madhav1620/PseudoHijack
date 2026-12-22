@@ -47,6 +47,29 @@ void APHAisleHUD::DrawMission(APHCharacter* Player)
         Text(TEXT("Q / LT    Cancel"),X+690,Y+444,1.2f,Paper);
         return;
     }
+    if (M.Beat==EPHBeat::Statement)
+    {
+        const float X=C-510,Y=H*.5f-168;
+        Panel(X,Y,1020,336,Ink);
+        Panel(X,Y,1020,4,Gold);
+        Text(TEXT("CHAPTER 04     /     THE RETURNED PEN"),X+40,Y+34,1.12f,Gold);
+        FPHChapterMap Recap;
+        Recap.Show(M.Record);
+        Text(Recap.Summary,X+40,Y+88,1.25f,Paper);
+        if (M.Record.Ending.IsNone())
+        {
+            Text(TEXT("Choose your statement"),X+40,Y+146,1.8f,Paper);
+            Text(TEXT("1   /   Sign"),X+40,Y+248,1.32f,Mint);
+            Text(TEXT("2   /   Stay silent"),X+321,Y+248,1.32f,Mint);
+            Text(TEXT("E   /   Accuse"),X+704,Y+248,1.32f,Mint);
+        }
+        else if (Recap.Steps.Num()>=2)
+        {
+            Text(Recap.Steps.Last().Visited,X+40,Y+146,1.8f,Paper);
+            Text(Recap.Steps.Last(1).Visited,X+40,Y+248,1.32f,Mint);
+        }
+        return;
+    }
     if (M.Map.Active())
     {
         DrawChapterMap(Player);

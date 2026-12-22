@@ -333,6 +333,7 @@ void FPHRowEight::ToggleMap()
 
 void FPHRowEight::Use()
 {
+    if (Beat==EPHBeat::Statement) { Answer(2); return; }
     if (Map.Active())
     {
         Map.Run=(Map.Run+1)%Map.RunCount;
@@ -393,6 +394,17 @@ void FPHRowEight::Use()
 
 void FPHRowEight::Answer(int32 Index)
 {
+    if (Beat==EPHBeat::Statement)
+    {
+        const FName Pages[]={TEXT("Sign"),TEXT("Silent"),TEXT("Accuse")};
+        if (Index<0 || Index>=UE_ARRAY_COUNT(Pages) || Record.Decisions.Num()!=6) return;
+        FPHDecisionRecord D;
+        D.Id=TEXT("G");
+        D.Option=Pages[Index];
+        if (Story->CommitDecision(Record.SceneInstance,D)==EPHCommit::Applied)
+            Record=Story->GetSnapshot();
+        return;
+    }
     if (Map.Active())
     {
         Map.Show(Story->Recap(Map.Run),Map.Chapter+(Index==0 ? -1 : 1));
