@@ -1,0 +1,25 @@
+PHASE 7.5   |   PRIVATE OBSERVER NOTES   |   Copy once per player
+Tester P__    Session ID __________    Build c4e7b37    Date __________
+Fresh player? ____  Notes agreed? ____  Device / audio / F1 settings __________
+
+FIRST PASS
+Minutes to Field Notes ____  Breaks ____  Reached? ____  Assisted? ____
+First choice (1 / 2 / timeout / unknown) ____   Retries ____   Approach if known ____
+What would you put in your report?
+What are you still unsure about?
+
+REPLAY
+Minutes ____  Reached Field Notes? ____  Actual choice ____  Any help or hints ____
+What changed, and why?
+How did Tara know what she told you?
+
+FEEDBACK
+Where did you feel lost?
+What would you change first?
+What would make you replay?
+
+OBSERVATIONS   |   Repeat a line per event
+Time / scene | confusion or defect | action and expected result | actual result | exact words | help / recovery
+
+SCORE AFTERWARD
+Unaided source understood? ____  Recognised suggested colour? ____  Blocker? ____
