@@ -7,16 +7,35 @@
 #include "InputKeyEventArgs.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "PHProfile.h"
 
 // One standalone process, seven Entry loads. Only inputs move the player.
 void RunPHWalkthrough(UWorld* World)
 {
     static int32 Visit=-1;
     static FGuid PreviousRun;
+    const bool Profile=FParse::Param(FCommandLine::Get(),TEXT("PHProfile"));
     ++Visit;
     auto* PC=World->GetFirstPlayerController();
     auto* Pawn=CastChecked<APHCharacter>(PC->GetPawn());
     auto* Session=World->GetGameInstance()->GetSubsystem<UPHNarrativeSubsystem>();
+    if (Profile)
+    {
+        if (!Session->Saves->Prefix.StartsWith(TEXT("PH68QA_")) || FApp::UseFixedTimeStep())
+        { FPlatformMisc::RequestExitWithStatus(false,1); return; }
+        if (Visit!=0)
+        {
+            const auto& State=Pawn->Mission;
+            if (Visit==3 && State.Beat==EPHBeat::Boarding && State.Boarding.Pen && State.Boarding.Coat &&
+                State.Boarding.Phone && !State.Locked() && State.Record.RunId!=PreviousRun)
+                PHProfile::Restored(World);
+            else FPlatformMisc::RequestExitWithStatus(false,1);
+            return;
+        }
+        Visit=2;
+        Session->PauseChoices=true;
+        PHProfile::Begin(World);
+    }
     FTimerHandle Timer;
     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(Pawn,
         [=,Step=0,Age=0,Held=EKeys::Invalid,Tap=EKeys::Invalid]() mutable
@@ -35,6 +54,7 @@ void RunPHWalkthrough(UWorld* World)
             if (!Ok) FPlatformMisc::RequestExitWithStatus(false,1);
             return Ok;
         };
+        if (Profile && !Tap.IsValid() && PHProfile::Wait(World,Step)) return;
         if (++Age>190) { Check(TEXT("Stalled"),false); return; }
         if (Tap.IsValid()) { Send(Tap,false); Tap=EKeys::Invalid; return; }
         auto Next=[&]() { ++Step; Age=0; };
@@ -81,7 +101,7 @@ void RunPHWalkthrough(UWorld* World)
                 M.Record.Question==EPHQuestion::Unasked && M.Retries==0 && M.Route==EPHPath::None)) return;
             PreviousRun=M.Record.RunId;
             if (!Check(TEXT("FreshBoarding"),M.Beat==EPHBeat::Boarding && !M.Boarding.Pen && !M.Boarding.Coat)) return;
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Boarding72.png"),true,false);
+            if (!Profile) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Boarding72.png"),true,false);
             Step=30; break;
         case 30: Walk(EKeys::W,P.X<=1875); break;
         case 31:
@@ -89,7 +109,7 @@ void RunPHWalkthrough(UWorld* World)
             break;
         case 32:
             if (!Check(TEXT("Packet"),M.Beat==EPHBeat::Packet && M.Locked() && !M.Boarding.Pen)) return;
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Packet72.png"),true,false);
+            if (!Profile) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Packet72.png"),true,false);
             Press(EKeys::Gamepad_FaceButton_Left);
             break;
         case 33:
@@ -100,7 +120,7 @@ void RunPHWalkthrough(UWorld* World)
         case 35: Press(EKeys::E); break;
         case 36:
             if (!Check(TEXT("Coat"),M.Beat==EPHBeat::Coat)) return;
-            FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Coat72.png"),true,false);
+            if (!Profile) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Coat72.png"),true,false);
             Press(EKeys::E);
             break;
         case 37:
@@ -154,7 +174,7 @@ void RunPHWalkthrough(UWorld* World)
             break;
         case 11:
             if (Check(TEXT("Question"),M.Beat==EPHBeat::Question && M.Prompt.bPaused &&
-                M.Prompt.Remaining==M.Prompt.Duration && M.Enabled(0))) Press(Blend ? EKeys::Two : EKeys::One);
+                M.Prompt.Remaining==M.Prompt.Duration && (Profile || M.Enabled(0)))) Press(Blend ? EKeys::Two : EKeys::One);
             break;
         case 12: case 13: case 14:
             if (Check(TEXT("Witness"),M.Beat==EPHBeat::Testimony && M.Speaker==Step-12)) Press(EKeys::E);
@@ -163,6 +183,18 @@ void RunPHWalkthrough(UWorld* World)
             if (!Check(TEXT("FieldNotes"),M.Beat==EPHBeat::Report && M.Record.Revision==3 && M.Record.Decisions.Num()==1 && M.Record.Evidence.Num()==4 &&
                 M.Record.Question==(Blend ? EPHQuestion::Lead : EPHQuestion::Open))) return;
             if (!Check(TEXT("BoardingRecap"),M.Boarding.Pen && M.Boarding.Phone && M.Boarding.Coat==(Visit==2))) return;
+            if (Profile)
+            {
+                if (Session->Saves->Busy()) return;
+                M.OpenSlots(EPHMenu::Load);
+                if (!Check(TEXT("LoadMenu"),M.Menu==EPHMenu::Load && M.Slots.Num()>=3)) return;
+                M.Selection=M.Slots.Num()-1;
+                M.ChooseSlot();
+                PHProfile::StartLoad();
+                M.ChooseSlot();
+                Check(TEXT("Loading"),Session->Restoring());
+                return;
+            }
             if (!Rear) { Press(Blend ? EKeys::R : EKeys::F2); return; }
             Press(EKeys::T); break;
         case 16:
