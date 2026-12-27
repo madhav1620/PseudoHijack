@@ -125,22 +125,22 @@ namespace
     {
         P.Rect(0,0,P.Width,P.Height,FLinearColor(.72f,.78f,.82f,.72f));
         P.Image(TEXT("T_UI_FrostOverlay"),0,0,P.Width,P.Height);
-        P.Text(TEXT("Accessibility"),140,120,84,Ink,EFont::MenuLight);
+        P.Text(TEXT("Options"),140,120,84,Ink,EFont::MenuLight);
         P.Panel(TEXT("T_UI_TitleRule_Dark"),140,250,1640,12);
-        const TCHAR* Names[]={TEXT("Pause decisions"),TEXT("Larger captions"),TEXT("Gentle camera")};
-        const TCHAR* Notes[]={TEXT("Choose at your own pace. Timed actions get simpler too."),TEXT("Enlarge subtitles and answers."),TEXT("Slow the mouse and right stick.")};
-        const TCHAR* Key[]={TEXT("1"),TEXT("2"),TEXT("3")};
-        const TCHAR* Pad[]={TEXT("DDown"),TEXT("RT"),TEXT("Y")};
-        const bool On[]={M.Untimed,M.Large,M.Gentle};
-        for (int32 I=0; I<3; ++I)
+        const TCHAR* Names[]={TEXT("Pause decisions"),TEXT("Larger captions"),TEXT("Gentle camera"),TEXT("Sound")};
+        const TCHAR* Notes[]={TEXT("Choose at your own pace. Timed actions get simpler too."),TEXT("Enlarge subtitles and answers."),TEXT("Slow the mouse and right stick."),TEXT("Turn music, ambience and effects on or off.")};
+        const TCHAR* Key[]={TEXT("1"),TEXT("2"),TEXT("3"),TEXT("4")};
+        const TCHAR* Pad[]={TEXT("DDown"),TEXT("RT"),TEXT("Y"),TEXT("LB")};
+        const bool On[]={M.Untimed,M.Large,M.Gentle,!M.Muted};
+        for (int32 I=0; I<4; ++I)
         {
-            const float Y=300+I*148;
-            P.Panel(TEXT("T_UI_Panel_Light"),140,Y,1640,124);
-            P.Prompt(Key[I],Pad[I],FString(),176,Y+41);
-            P.Text(Names[I],300,Y+20,32,Ink,EFont::MenuMedium);
-            P.Text(Notes[I],300,Y+68,23,Quiet,EFont::MenuRegular);
-            P.Text(On[I]?TEXT("On"):TEXT("Off"),1610,Y+44,28,Ink,EFont::MenuMedium,EAlign::Right);
-            P.Image(On[I]?TEXT("T_UI_Toggle_On"):TEXT("T_UI_Toggle_Off"),1640,Y+40,104,44);
+            const float Y=286+I*122;
+            P.Panel(TEXT("T_UI_Panel_Light"),140,Y,1640,110);
+            P.Prompt(Key[I],Pad[I],FString(),176,Y+34);
+            P.Text(Names[I],300,Y+14,32,Ink,EFont::MenuMedium);
+            P.Text(Notes[I],300,Y+61,23,Quiet,EFont::MenuRegular);
+            P.Text(On[I]?TEXT("On"):TEXT("Off"),1610,Y+37,28,Ink,EFont::MenuMedium,EAlign::Right);
+            P.Image(On[I]?TEXT("T_UI_Toggle_On"):TEXT("T_UI_Toggle_Off"),1640,Y+33,104,44);
         }
         Keys(P,{{TEXT("WASD"),TEXT("LS"),TEXT("Move")},{TEXT("Mouse"),TEXT("RS"),TEXT("Look")},{TEXT("C"),TEXT("B"),TEXT("Crouch")},
             {TEXT("F5"),TEXT("DLeft"),TEXT("Save")},{TEXT("F9"),TEXT("DRight"),TEXT("Load")},{TEXT("Tab"),TEXT("DUp"),TEXT("Evidence")}},140,790,Ink);
@@ -195,7 +195,7 @@ void APHAisleHUD::DrawCampaign(APHCharacter* Player)
     if (B.Type==K::End) { DrawEnding(P,M); DrawNotice(P,M); return; }
 
     // Low grip drains the edges of the frame. It never covers text or controls.
-    if (M.Distracted() || M.Story.Grip<=1) P.Image(TEXT("T_HUD_Vignette_GripLow"),0,0,W,H,FLinearColor(1,1,1,.55f));
+    if (M.Distracted() || M.Story.Grip<=1) P.Image(TEXT("T_HUD_Vignette_GripLow"),0,0,W,H,FLinearColor(.1f,.12f,.15f,.8f));
     P.Image(TEXT("T_HUD_TopShade"),0,0,W,200);
 
     // Chapter name, shown for four seconds and never in the way of a timed answer.
@@ -262,7 +262,7 @@ void APHAisleHUD::DrawCampaign(APHCharacter* Player)
     const float Font=M.Large?44:34, Step=Font*1.32f, Tier=M.Large?92:104;
     FString Speech=M.Caption(), Speaker;
     if (M.Distracted()) { Speaker=TEXT("Anvi"); Speech.RemoveFromStart(TEXT("ANVI     ")); }
-    else if (int32 Colon; Speech.FindChar(TEXT(':'),Colon) && Colon>1 && Colon<24 && Speech.Left(Colon).Equals(Speech.Left(Colon).ToUpper(),ESearchCase::CaseSensitive))
+    else if (int32 Colon; Speech.FindChar(TEXT(':'),Colon) && Colon>1 && Colon<24 && FChar::IsAlpha(Speech[1]) && Speech.Left(Colon).Equals(Speech.Left(Colon).ToUpper(),ESearchCase::CaseSensitive))
     {
         // "NAINA: Don't open it" becomes a coloured name above the line.
         Speaker=Speech.Left(1)+Speech.Mid(1,Colon-1).ToLower();

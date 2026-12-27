@@ -9,7 +9,7 @@ public class PseudoHijack : ModuleRules
         {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
             "GameplayTags", "CommonUI", "UMG", "Inkpot", "InkPlusPlus",
-            "RHI", "RenderCore", "Slate", "SlateCore", "LevelSequence", "MovieScene", "MovieSceneTracks"
+            "RHI", "RenderCore", "Slate", "SlateCore", "AudioMixer", "LevelSequence", "MovieScene", "MovieSceneTracks"
         });
     }
 }

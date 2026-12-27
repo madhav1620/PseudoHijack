@@ -24,7 +24,7 @@ struct FPHCampaign
     bool Walking() const { return Active && Current().Type==Kind::Walk; }
     bool Paused() const { return Assist || Journal || Screen!=EScreen::Play; }
     bool Distracted() const { return Echo; }
-    bool Active=false, Assist=false, Journal=false, Large=false, Untimed=false, Gentle=false;
+    bool Active=false, Assist=false, Journal=false, Large=false, Untimed=false, Gentle=false, Muted=false;
     float Remaining=0, Pulse=0, NoticeTime=0;
     FString Notice;
     FVector Goal=FVector::ZeroVector;
@@ -73,6 +73,34 @@ private:
     void Confirm();
     void TickScreen();
     void RunMenuTest();
+    // Presentation, in PHCampaignStage.cpp
+    struct FMood { float Light=1; FLinearColor Tint=FLinearColor::White; float Colour=1; float Edge=.4f; };
+    struct FLamp { TWeakObjectPtr<class UPointLightComponent> Light; float Level; FLinearColor Colour; bool Cabin; };
+    struct FCue { TWeakObjectPtr<class USkeletalMeshComponent> Body; int From=0, To=0; };
+    struct FTrack { TWeakObjectPtr<class UAudioComponent> Audio; FString Name; float Level=0; };
+    static double Lane(int Chapter);
+    static FVector MaskOffset();
+    static float Exposure();
+    int Beatline(const TCHAR* Start) const;
+    int ShotId() const;
+    FMood Mooded() const;
+    void StageBegin(AActor* Rig);
+    void StageEnter(bool NewChapter);
+    void StageTick(float Dt);
+    void Sfx(const TCHAR* Name,float Volume=1);
+    void Drive(FTrack& Track,const TCHAR* Name,float Level,float Dt);
+    TWeakObjectPtr<AActor> Stage;
+    TWeakObjectPtr<class USpotLightComponent> Follow;
+    TWeakObjectPtr<class UPointLightComponent> Fill;
+    TWeakObjectPtr<class UPostProcessComponent> Grade;
+    TWeakObjectPtr<class USkeletalMeshComponent> Anvi;
+    TArray<FLamp> Lamps;
+    TArray<FCue> Cues;
+    FTrack Bed, Score;
+    FMood Mood;
+    int Shown=-1, LastPanel=0, LastSwitches=0, LastCursor=0, LastSecond=0, Step=0;
+    float Beating=0, Walked=0;
+    bool Heard=false;
     bool Started=false;
     FString Furthest;
     FVector2f LastMouse=FVector2f(-1,-1);

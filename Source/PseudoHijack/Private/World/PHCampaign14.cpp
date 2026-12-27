@@ -9,6 +9,8 @@
 #include "InputKeyEventArgs.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Camera/CameraTypes.h"
+#include "AudioMixerBlueprintLibrary.h"
+#include "Misc/App.h"
 
 bool FPHCampaign::Selected()
 {
@@ -50,11 +52,11 @@ namespace
 #endif
     }
     FString Slot14() { return FPaths::ProjectSavedDir()/(InputTest14()?TEXT("Seat14C-QA.txt"):TEXT("Seat14C-v1.txt")); }
-    double Lane14(int Ch)
-    {
-        if (Ch==0 || Ch==1 || Ch==5 || Ch==7 || Ch==8) return 3000.+Ch*1600.;
-        return -18.;
-    }
+}
+
+double FPHCampaign::Lane(int Ch)
+{
+    return Ch==0 || Ch==1 || Ch==5 || Ch==7 || Ch==8 ? 3000.+Ch*1600. : -18.;
 }
 
 bool FPHCampaign::Allowed(const FString& C) const
@@ -109,6 +111,7 @@ void FPHCampaign::Begin(APHCharacter* Player,AActor* Rig)
     Pawn=Player;
     BuildScript();
     BuildSets(Rig);
+    StageBegin(Rig);
 #if WITH_DEV_AUTOMATION_TESTS
     FParse::Value(FCommandLine::Get(),TEXT("PH14Test="),Test);
 #endif
@@ -131,15 +134,15 @@ void FPHCampaign::Begin(APHCharacter* Player,AActor* Rig)
             [this,PC,I=0,Down=true]() mutable
         {
             const FKey Steps[]={EKeys::E,EKeys::F5,EKeys::Gamepad_FaceButton_Left,EKeys::F9,
-                EKeys::F1,EKeys::One,EKeys::F1,EKeys::Tab,EKeys::Tab};
+                EKeys::F1,EKeys::One,EKeys::Four,EKeys::F1,EKeys::Tab,EKeys::Tab};
             auto Finish=[](bool Ok)
             {
                 UE_LOG(LogTemp,Display,TEXT("PH14 input %s"),Ok?TEXT("PASS"):TEXT("FAIL"));
                 FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
             };
-            if (I==9) { Finish(Index==1 && Untimed && !Paused() && Notice.Contains(TEXT("restored"))); return; }
+            if (I==10) { Finish(Index==1 && Untimed && Muted && !Paused() && Notice.Contains(TEXT("restored"))); return; }
             if (Down && ((I==1 && Index!=1) || (I==3 && Index!=2) || (I==4 && Index!=1) ||
-                (I==5 && !Assist) || (I==8 && !Journal))) { Finish(false); return; }
+                ((I==5 || I==6) && !Assist) || (I==9 && !Journal))) { Finish(false); return; }
             PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),Steps[I],
                 Down?IE_Pressed:IE_Released,Down?1.f:0.f,false,FPlatformTime::Cycles64()));
             if (!Down) ++I;
@@ -161,7 +164,7 @@ void FPHCampaign::Enter(int PreviousChapter)
         Pawn->UnCrouch();
         const double X[]={1140,1220,2270,1820,1430,1210,680,1250,1200};
         Pawn->GetCharacterMovement()->StopMovementImmediately();
-        Pawn->SetActorLocationAndRotation(FVector(X[Ch],Lane14(Ch),94),FRotator(0,180,0));
+        Pawn->SetActorLocationAndRotation(FVector(X[Ch],Lane(Ch),94),FRotator(0,180,0));
         Pawn->GetController()->SetControlRotation(FRotator(-12,180,0));
         UE_LOG(LogTemp,Display,TEXT("PH14 chapter=%d"),Ch);
         if (Ch>Reached)
@@ -175,7 +178,8 @@ void FPHCampaign::Enter(int PreviousChapter)
     }
     if (Sara.IsValid()) Sara->SetVisibility(Ch==2,true);
     Echo=Walking() && Story.Grip<=1 && !Story.HallucinationsSuppressed && Ch<8;
-    if (Walking()) Goal=FVector(Current().Value,Lane14(Ch),100);
+    if (Walking()) Goal=FVector(Current().Value,Lane(Ch),100);
+    StageEnter(PreviousChapter!=Ch);
 }
 
 void FPHCampaign::Flash(const FString& Message)
@@ -245,10 +249,13 @@ void FPHCampaign::Input(int Option)
 {
     const auto& B=Current();
     const int Before=Story.Count();
-    if (!Apply(Option)) { Flash(TEXT("Try again. Check each clue.")); return; }
+    if (!Apply(Option)) { Sfx(TEXT("Miss")); Flash(TEXT("Try again. Check each clue.")); return; }
     Record.AppendChar(TCHAR('0'+Option));
     Enter(B.Chapter);
     NoticeTime=0;
+    if (Before!=Story.Count()) Sfx(TEXT("Evidence"));
+    else if (B.Type==Kind::Timing) Sfx(Option==2 ? TEXT("Miss") : B.Value==1 ? TEXT("Good") : TEXT("Impact"));
+    else Sfx(B.Type==Kind::Line ? TEXT("UiNext") : TEXT("UiSelect"));
     if (!Option) Flash(TEXT("You stayed silent."));
     else if (Before!=Story.Count()) Flash(Evidence(B.Type==Kind::Find ? B.Value : B.Chapter==5 ? 3 : 4));
     else if (B.Type==Kind::Timing && Option==2) Flash(TEXT("Missed the moment."));
@@ -302,12 +309,13 @@ bool FPHCampaign::Load(const FString& Data,int StopAt)
     SilenceMask=Copy.SilenceMask;
     Record=Used;
     Enter(-1);
-    if (Anchor) Pawn->SetActorLocation(FVector(Anchor,Lane14(Current().Chapter),94));
+    if (Anchor) Pawn->SetActorLocation(FVector(Anchor,Lane(Current().Chapter),94));
     return true;
 }
 
 void FPHCampaign::Tick(float Dt)
 {
+    StageTick(Dt);
     if (Test) { Automate(Dt); return; }
     auto* PC=CastChecked<APlayerController>(Pawn->GetController());
     auto Key=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
@@ -326,6 +334,7 @@ void FPHCampaign::Tick(float Dt)
         else if (Assist && N==1) Untimed=!Untimed;
         else if (Assist && N==2) Large=!Large;
         else if (Assist && N==3) Gentle=!Gentle;
+        else if (Assist && N==4) Muted=!Muted;
         return;
     }
     if (Key(EKeys::Escape)||Key(EKeys::Gamepad_Special_Left)) { OpenMenu(); return; }
@@ -383,12 +392,30 @@ void FPHCampaign::Tick(float Dt)
 void FPHCampaign::Automate(float Dt)
 {
 #if WITH_DEV_AUTOMATION_TESTS
+    // -PH14Watch=2 holds every beat for two seconds, so a run can be recorded and reviewed.
+    static const float Watch=[]{ float V=0; FParse::Value(FCommandLine::Get(),TEXT("PH14Watch="),V); return V; }();
     TestAge+=Dt;
-    if (TestAge>100) { UE_LOG(LogTemp,Error,TEXT("PH14 stalled at %d"),Index); FPlatformMisc::RequestExitWithStatus(false,1); return; }
+    if (Watch>0 && TestAge==Dt)
+    {
+        FApp::SetUnfocusedVolumeMultiplier(1);
+        UAudioMixerBlueprintLibrary::StartRecordingOutput(Pawn,600);
+        UE_LOG(LogTemp,Display,TEXT("PH14 recording"));
+    }
+    if (TestAge>100+Watch*200) { UE_LOG(LogTemp,Error,TEXT("PH14 stalled at %d"),Index); FPlatformMisc::RequestExitWithStatus(false,1); return; }
     Age+=Dt;
+    NoticeTime-=Dt;
+    if (Watch>0)
+    {
+        if (Age==Dt) UE_LOG(LogTemp,Display,TEXT("PH14 beat=%d ch=%d echo=%d %s"),Index,Current().Chapter,int(Echo),*Caption().Left(60));
+        if (Current().Type==Kind::Timing) Pulse=FMath::Fmod(Age/(Current().Value==1 ? 6.25f : 2.25f),1.f);
+        if (Current().Type==Kind::Choice) Remaining=Seat14C::ChoiceSeconds-Age;
+        const float Hold=Current().Type==Kind::End ? 6 : Current().Type==Kind::Timing ? (Current().Value==1 ? 5.f : 1.8f) :
+            Watch*(Current().Type==Kind::Line && !Echo ? 1.f : 1.5f);
+        if (Age<Hold) return;
+    }
     if (Age<.12f) return;
     if (Echo) { Echo=false; return; }
-    if (Test==1 && Age<.18f && (Index==0 || (Current().Type==Kind::Choice && Current().Value==1) || Current().Type==Kind::End))
+    if (!Watch && Test==1 && Age<.18f && (Index==0 || (Current().Type==Kind::Choice && Current().Value==1) || Current().Type==Kind::End))
     {
         Age=.18f;
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Seat14-%d.png"),Index),true,false);
@@ -404,6 +431,7 @@ void FPHCampaign::Automate(float Dt)
     if (B.Type==Kind::End)
     {
         const bool Ok=static_cast<int>(Story.Result)==Test && (Test!=1 || Story.Count()==6);
+        if (Watch>0) UAudioMixerBlueprintLibrary::StopRecordingOutput(Pawn,EAudioRecordingExportType::WavFile,TEXT("play"),FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()));
         UE_LOG(LogTemp,Display,TEXT("PH14 %s end=%d evidence=%d"),Ok?TEXT("PASS"):TEXT("FAIL"),int(Story.Result),Story.Count());
         FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
         return;
@@ -428,13 +456,19 @@ void FPHCampaign::Frame(FMinimalViewInfo& View) const
         View.Rotation=(Target-Eye).Rotation();
         View.FOV=Fov;
     };
-    const int Ch=Current().Chapter;
-    const double Y=Lane14(Ch);
-    if (Ch==0 && Index<5) Shot({645,Y+130,153},{448,Y-56,89},66);
-    else if (Ch==2 && Story.Next==Seat14C::Decision::Coffee)
-        Shot({1794,-3,152},{1685,30,144},58);
-    else if (Ch==8 && Story.Result==Seat14C::Ending::Pending)
-        Shot({716,Y-49,152},{539,Y,133},52);
-    else if (Story.Result==Seat14C::Ending::LastTransmission && Current().Body.StartsWith(TEXT("ANVI")))
-        Shot({610,3075,196},{466,3000,87},33);
+    const double Y=Lane(Current().Chapter);
+    switch (ShotId())
+    {
+    case 1: Shot({645,Y+130,153},{448,Y-56,89},66); break;                 // Anvi at the table
+    case 2: Shot({1794,-3,152},{1685,30,144},58); break;                   // Sara with the cup
+    case 3: Shot({716,Y-49,152},{539,Y,133},52); break;                    // Sen
+    case 4: Shot({610,3075,196},{466,3000,87},33); break;                  // the drawing
+    case 5: Shot({1786,-30,158},{1640,-250,118},64); break;                // the empty seat
+    case 6: Shot({1800,-66,162},{1590,14,122},62); break;                  // the trolley
+    case 7: Shot({1410,-62,158},{1225,-14,140},56); break;                 // Bhairav and Naina
+    case 8: Shot({712,-34,164},{560,4,140},52); break;                    // Chotu
+    case 9: Shot({506,Y-34,150},{318,Y+50,124},52); break;                 // Meera
+    case 10: Shot({-78,-46,162},{-300,-8,132},62); break;                  // Bhairav aims
+    default: break;
+    }
 }

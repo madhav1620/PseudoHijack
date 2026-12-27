@@ -45,7 +45,7 @@ void FPHCampaign::BuildSets(AActor* Rig)
         Part->SetRelativeScale3D(Scale);
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Part->SetCanEverAffectNavigation(false);
-        Part->SetCastShadow(false);
+        Part->SetCastShadow(true);
         Part->RegisterComponent();
     };
     auto Block=[&](double X,double D,double Z,double L,double W,double H)
@@ -64,11 +64,14 @@ void FPHCampaign::BuildSets(AActor* Rig)
     {
         auto* Mesh=Mode->AddRole(Rig,Role,{X,Y+D,1},D==0?0:(D>0?-60:60));
         Mesh->SetRelativeScale3D(FVector(Scale));
+        Mesh->SetCastShadow(true);
+        return Mesh;
     };
     Sara=Mode->AddRole(Rig,TEXT("Meera"),{1685,30,1},0);
     Sara->SetVisibility(false,true);
     Prop(TEXT("ServiceTrolley"),1620,42,0);
     for (int I=0; I<2; ++I) Prop(TEXT("TeaCup"),1606+I*22,42,100);
+    Prop(TEXT("ServiceTrolley"),565,56,0); // the locked trolley in chapter 4
     for (int Ch : {0,1,5,7,8})
     {
         Y=3000.+Ch*1600.;
@@ -149,7 +152,7 @@ void FPHCampaign::BuildSets(AActor* Rig)
                 // Anvi's drawing, one and a half times life size so its four circled letters read from the player camera.
                 Prop(TEXT("PaperDrawing"),X+20,0,86.5,90,FVector(1.5));
                 Prop(TEXT("PendantLamp"),X,0,400);
-                Actor(TEXT("Leela"),X,-191,.64f);
+                Anvi=Actor(TEXT("Leela"),X,-191,.64f);
                 for (int I=-2;I<=2;++I)
                 {
                     Box(122,I*145,252,95,141,107,0x44655a,true,TEXT("PaintGreen"));
