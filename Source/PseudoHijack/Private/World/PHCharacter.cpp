@@ -90,6 +90,12 @@ void APHCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     for (auto Event : {ETriggerEvent::Started,ETriggerEvent::Completed,ETriggerEvent::Canceled})
         Enhanced->BindAction(Sprint,Event,this,&ThisClass::Run);
     Enhanced->BindAction(Button(EKeys::C,EKeys::Gamepad_FaceButton_Right),ETriggerEvent::Started,this,&ThisClass::Duck);
+    if (FPHCampaign::Selected())
+    {
+        Enhanced->BindAction(Button(EKeys::V,EKeys::Gamepad_RightShoulder),ETriggerEvent::Started,this,&ThisClass::SwapShoulder);
+        System->AddMappingContext(Controls,0);
+        return;
+    }
     Enhanced->BindAction(Button(EKeys::Q,EKeys::Gamepad_LeftTrigger),ETriggerEvent::Started,this,&ThisClass::Cover);
     Enhanced->BindAction(Button(EKeys::SpaceBar,EKeys::Gamepad_FaceButton_Bottom),ETriggerEvent::Started,this,&ThisClass::Vault);
     Enhanced->BindAction(Button(EKeys::E,EKeys::Gamepad_FaceButton_Left),ETriggerEvent::Started,this,&ThisClass::Interact);
@@ -195,6 +201,7 @@ void APHCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
         OutResult.Rotation=FRotator(-12,0,0);
         OutResult.FOV=81;
     }
+    if (Campaign.Active) Campaign.Frame(OutResult);
     UpdateBodyVisibility(OutResult.Location);
 }
 
@@ -240,6 +247,7 @@ bool APHCharacter::SetTaraView(bool bEnabled)
 void APHCharacter::Move(const FInputActionValue& Value)
 {
     if (Intervention.InScene() || Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
+    if (Campaign.Active && (!Campaign.Walking() || Campaign.Paused() || Campaign.Distracted())) return;
     const auto Axis = Value.Get<FVector2D>().GetClampedToMaxSize(1);
     const auto Yaw = FRotator(0,GetControlRotation().Yaw,0);
     const FVector Direction = Yaw.RotateVector(FVector(Axis.Y,Axis.X,0));
@@ -253,7 +261,7 @@ void APHCharacter::Look(const FInputActionValue& Value)
     if (bTaraView || Intervention.InScene() || Mission.Locked()) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
-    if (Mission.Active() && Mission.Enabled(2)) V*=.6;
+    if ((Campaign.Active && Campaign.Gentle) || (Mission.Active() && Mission.Enabled(2))) V*=.6;
     R.Yaw += V.X*0.14;
     R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch)+V.Y*0.14,-40.,25.);
     Controller->SetControlRotation(R);
@@ -507,6 +515,13 @@ void APHCharacter::Observe(FPHPerception& Sense,float Dt,FVector Eye,FVector Dir
 void APHCharacter::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (Campaign.Active)
+    {
+        Campaign.Tick(Dt);
+        GetCharacterMovement()->MaxWalkSpeed=(bRun ? SprintSpeed : WalkSpeed)*(Campaign.Story.RibInjury ? .72f : 1.f);
+        Animate(Dt);
+        return;
+    }
     if (Mission.Active()) Mission.Tick(Dt);
     else Observe(TravellerSense,Dt,TravellerEye,TravellerFacing,!bIsCrouched);
     bLoudStep=false;

@@ -1,3 +1,5 @@
+> **Current campaign** — The owner approved [Seat 14C](story/Seat14C/README.md) under the title PSEUDO HIJACK. Its prologue, eight chapters and three endings supersede the AAJ-406 story, schedule and Tara test below. Human playtesting is pending. Retain technical budgets and phase approval requirements.
+
 # Pseudo Hijack | Game design
 A single-player third-person thriller aboard a passenger flight in 2026. One marshal must protect passengers while piecing together a crime he may have misunderstood. Aim for 40% stealth and 60% narrative. Target Windows PC, Unreal Engine 5.8, 1080p at 30–60 fps.
 

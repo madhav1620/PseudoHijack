@@ -62,7 +62,8 @@ void APHGameMode::StartPlay()
     {
         if (auto* Pawn = Cast<APHCharacter>(PC->GetPawn()))
         {
-            if (Lab)
+            if (FPHCampaign::Selected()) Pawn->Campaign.Begin(Pawn,Rig);
+            else if (Lab)
             {
                 Pawn->SetActorLocationAndRotation(FVector(0,0,92),FRotator::ZeroRotator);
                 Pawn->Drill().Build(Rig);

@@ -1,3 +1,5 @@
+> **Current campaign** — The owner approved [Seat 14C](story/Seat14C/README.md) under the title PSEUDO HIJACK. Its prologue, eight chapters and three endings supersede the AAJ-406 story, schedule and Tara test below. Human playtesting is pending. Retain technical budgets and phase approval requirements.
+
 # Pseudo Hijack | 20 December 2026
 New collaborator or AI session? Read the [workflow and phase handoff](../phases.md) alongside this live status.
 

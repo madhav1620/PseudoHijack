@@ -1,3 +1,5 @@
+> **Current campaign** — The owner approved [Seat 14C](docs/story/Seat14C/README.md) under the title PSEUDO HIJACK. Its prologue, eight chapters and three endings supersede the AAJ-406 story, schedule and Tara test below. Human playtesting is pending. Retain technical budgets and phase approval requirements.
+
 # Pseudo Hijack | Development workflow and AI handoff
 
 **Start here if you have the repository but no chat history.** Read [STATE.md](docs/STATE.md) for the live gate. This file explains how to work, where the code lives and what counts as progress. You do not need the original conversation or its attachments.

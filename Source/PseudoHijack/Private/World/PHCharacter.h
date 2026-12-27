@@ -5,6 +5,7 @@
 #include "World/PHDisguise.h"
 #include "World/PHIntervention.h"
 #include "World/PHRowEight.h"
+#include "World/PHCampaign.h"
 #include "PHCharacter.generated.h"
 
 struct FInputActionValue;
@@ -35,6 +36,7 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const FPHDisguise& Clothes() const { return Outfit; }
     FPHRowEight Mission;
+    FPHCampaign Campaign;
     FPHPerception TravellerSense;
 #if WITH_DEV_AUTOMATION_TESTS
     bool bSenseDebug=false;

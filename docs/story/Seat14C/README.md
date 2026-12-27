@@ -1,8 +1,8 @@
 # Seat 14C · Story adaptation for PSEUDO HIJACK
 
-[Author’s first draft](FirstDraft.txt) · [Isolated C++ rules](../../../Source/PseudoHijack/Private/Story/PHSeat14C.h) · [Route checks](../../../Tests/Seat14C/Rules.cpp)
+[Author’s first draft](FirstDraft.txt) · [C++ rules](../../../Source/PseudoHijack/Private/Story/PHSeat14C.h) · [Route checks](../../../Tests/Seat14C/Rules.cpp)
 
-This branch preserves the supplied story in reading order. The draft is the reference for this adaptation. The live AAJ-406 campaign, existing ending IDs, saves and production roadmap remain unchanged pending scope approval.
+This branch preserves the supplied story in reading order. The owner has approved this screenplay as the replacement campaign under the title **PSEUDO HIJACK**. The older four chapters, seven endings and Tara questionnaire are archived. The Windows build now defaults to Flight 417.
 
 ## What the player learns
 
@@ -20,22 +20,55 @@ Start in Anvi’s kitchen. Keep the window drawing on screen long enough to noti
 | 7 · The Director’s House | Uncover Operation Orchid and decide whether to show Thapa page two. | The page alone does not turn Thapa. E4 is required. Keep the guards and their distinct encounters in this chapter. |
 | 8 · Peppermint | Confront Sen over tea. Give the player the final decision after his admission. | Keep all three final actions and all three authored endings. Retain the particular cause of Small Losses for its epilogue. |
 
-## Proposed first playable test after approval
+## First player test
 
-Use the prologue and the first two chapters. Their 35 authored minutes plus prologue are estimates. Fit a short third-person gate environment beside the existing cabin workflow. Reuse movement, interaction, camera cuts, caption settings and the Monsoon Blue cabin. Row 14 already has the left and centre seating banks for 14C and 14D. Verify sightlines across the aisle. Replace Joseph’s old row 14 staging in this campaign only. Never import the old passenger Meera as Arjun’s wife by matching names.
-
-Keep the first run blind. At boarding ask what, if anything, seemed unusual about the assignment. After the hairclip scene ask what Arjun experienced and what the player thinks Sara knows. On replay vary the gate and coffee choices. Record whether players discover the date, recognise the repeated hairclip and understand a consequence without displaying hidden scores. The Tara questionnaire only measures the legacy chapter.
+Follow the [Flight 417 interview](../../playtests/FLIGHT-417.md). Observe the prologue, gate and coffee choices without helping. Ask the first questions on reaching Masks. Continue through the ending. Record actual durations separately from the screenplay estimates. Keep the second run separate and ask the player what changed. The Tara questionnaire only measures the legacy chapter.
 
 ## Decisions still open
 
-- The screenplay mentions last night’s tip in E1 but Sen’s call gives no date. Give players an observable timestamp before asking them to notice the discrepancy. The author should approve its presentation.
-- Silence is available after seven seconds but its consequences, especially at the finale, are unspecified. Keep it distinct from the deliberate smile, staying down and accepting Sen’s deal. The rules currently leave it pending.
-- The draft caps Grip at five without specifying a floor. The prototype permits values below zero and treats a failed breathing attempt as no gain. Low-Grip control changes, their accessibility alternative and full survivor epilogues still need design.
+- The screenplay mentions last night’s tip in E1 but Sen’s call gives no date. The boarding-pass prompt currently supplies the time of the tip as context. Review whether the final scene should instead show an earlier message.
+- Silence is available after seven seconds but its consequences, especially at the finale, are unspecified. Keep it distinct from the deliberate smile, staying down and accepting Sen’s deal. Prototype timeouts use the temporary defaults listed below.
+- The draft caps Grip at five without specifying a floor. The prototype permits values below zero and treats a failed breathing attempt as no gain. The longer hallucination sequences and full survivor epilogues still need design.
 - Prototype assumptions include optional E1–E4, automatic E5, conditional E6 and no automatic E4 from reaching for the drive during landing. Confirm which pickups are compulsory before balancing the endings.
 - Preserve the supplied lines until the author approves final Hinglish performances and English subtitles. No new recordings are required for the rules test.
 
-The standalone checks exercise decision order, evidence eligibility, trust and Grip thresholds, deaths and all three endings. No new scenes, puzzles, actors, live timers or save migration are wired into Unreal yet. Build the test from a Visual Studio x64 developer prompt with the command below.
+The standalone checks exercise decision order, evidence eligibility, trust and Grip thresholds, deaths and all three endings. The in-engine route checks use scripted choices and real pawn movement. Build the test from a Visual Studio x64 developer prompt with the command below.
 
 ~~~bat
 cl /std:c++20 /W4 /WX /EHsc /FoSaved\Seat14CTest.obj /FeSaved\Seat14CTest.exe Tests\Seat14C\Rules.cpp && Saved\Seat14CTest.exe
 ~~~
+
+## Prototype controls and scope
+
+Launch Saved/Development/Windows/PseudoHijack.exe to play normally. [Player controls and interview](../../playtests/FLIGHT-417.md) cover fresh sessions with Scripts/PlayFlight417.cmd. The Seat14C-v1.txt checkpoint stores a sequence of campaign actions apart from AAJ-406 saves. F5 replaces the one manual checkpoint. F9 rebuilds the story and returns to a scene anchor. Timer progress, camera pose and accessibility preferences are session state. The prior packaged campaign is in Saved/Legacy73 on this machine. The Development flag -PHLegacy also selects the original rules for regression tests.
+
+This is a story walkthrough. The five additional spaces use temporary geometry and existing cast stand-ins. Most blocking, including the kitchen transition, landing and epilogues, uses descriptive captions. The napkin, trigger, case, safe and trolley are selection puzzles. A shared timing exercise represents breathing, distraction, landing and the guards. Grip of one or less interrupts traversal with an echo of Anvi until the player refocuses with E or X. Accepting the loss suppresses these interruptions until Peppermint. The airport and cockpit observations do not create fully simulated AI routines. Other outstanding work includes choreographed performances, final models, voice, sound design, expanded stealth, independent puzzle controls and the full survivor epilogues. Never quote 160 minutes as measured gameplay.
+
+### Temporary timeout behaviour for review
+
+A timeout records silence separately. The prototype then follows the indicated branch to keep the scene moving. The player may pause timed decisions in F1. These mappings are implementation assumptions, not final screenplay decisions.
+
+| Situation | Current fallback |
+|---|---|
+| Gate | Watch quietly |
+| Coffee | Smile without replying |
+| Hairclip | Breathing prompt |
+| Chain | Stay down |
+| Chotu | Conversation |
+| Sara and the report | Investigate together |
+| Meera | Stay |
+| Landing | Naina helps Rohan |
+| Sara in danger | Shield |
+| Thapa | Show the page |
+| Sen | Leave all three actions available without a timer |
+
+### Ending priority
+
+1. Shooting Sen or accepting his offer always gives Small Losses.
+2. Broadcasting with at least four pieces, Sara alive, trust at least three and Grip at least two gives Window Seat.
+3. Broadcasting with zero to two pieces gives Small Losses.
+4. All other broadcasts give Last Transmission.
+
+## Verification · 27 December 2026
+
+The packaged Win64 Development build used UE 5.8.4 and existing cooked content. [TestSeat14C.ps1](../../../Scripts/TestSeat14C.ps1) passed under Saved/Seat14Tests/20261227-165341. The input session exercised E, controller X, F5, F9, F1, option 1 and Tab. Three separate routes traversed chapters 0–8 with real pawn movement and automated decisions. Window Seat collected six clues, Small Losses collected two and Last Transmission collected five. The standalone test enumerated 933,120 decision and pickup paths. These counts are not player statistics. The complete editor regression pipeline, physical controller testing, performance rebenchmark and fresh-player sessions remain outstanding.

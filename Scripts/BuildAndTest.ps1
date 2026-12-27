@@ -106,4 +106,5 @@ Test-Session RowSilent $game ($row + '-PHSilent' + '-PHTimedChoices') 'PHRowTest
 $chapter = @("-PHSaveID=$([guid]::NewGuid().ToString('N'))",'-windowed','-ResX=1920','-ResY=1080')
 Test-Session Walkthrough $game ($chapter + @('-PHWalkthrough','-UseFixedTimeStep','-FPS=30')) 'PHWalkthrough: PASS'
 Test-Session BoardingRead $game ($chapter + '-PHBoardingRead') 'PHBoardingRead: PASS'
+& "$PSScriptRoot/TestSeat14C.ps1"
 Write-Host "PASS: $game"

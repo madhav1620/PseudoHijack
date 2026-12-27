@@ -1,3 +1,5 @@
+> **Current campaign** — The owner approved [Seat 14C](Seat14C/README.md) under the title PSEUDO HIJACK. Its prologue, eight chapters and three endings supersede the AAJ-406 story, schedule and Tara test below. Human playtesting is pending. Retain technical budgets and phase approval requirements.
+
 # Pseudo Hijack | The question on the tape
 
 Phase 1.3 • Approved • Spoilers • [Story bible](BIBLE.md) · [Cast](CHARACTERS.md)

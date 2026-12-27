@@ -4,8 +4,46 @@
 using namespace Seat14C;
 using enum Answer;
 
+// Enumerate authored choices and optional pickups. Multiple paths can share an ending.
+void Sweep(Run R, unsigned (&Totals)[4])
+{
+    if (R.Next == Decision::Done)
+    {
+        const Answer Final = R.History[10];
+        const bool Full = R.Count() >= 4 && R.SaraAlive && R.Trust >= 3 && R.Grip >= 2;
+        const Ending Expected = Final != Broadcast || R.Count() < 3 ? Ending::SmallLosses :
+                                Full ? Ending::WindowSeat : Ending::LastTransmission;
+        assert(R.Result == Expected && R.Grip <= 5 && R.Has(Proof::Recording));
+        assert(R.Has(Proof::Letter) == (R.SaraAlive && R.Trust >= 3));
+        assert(!R.Has(Proof::Call) || R.ChotuHelps || R.Radio);
+        assert(R.ThapaHelps == (R.History[9] == ShowPage && R.Has(Proof::Drive)));
+        ++Totals[static_cast<unsigned>(Expected)];
+        return;
+    }
+    Proof Item = Proof::Recording;
+    if (R.Next == Decision::Gate) Item = Proof::Pass;
+    if (R.Next == Decision::Chotu) Item = Proof::List;
+    if (R.Next == Decision::Signature) Item = Proof::Call;
+    if (R.Next == Decision::Meera) Item = Proof::Drive;
+    Run Picked = R;
+    if (Picked.Collect(Item)) Sweep(Picked, Totals);
+    int Options = 0;
+    for (int I = 0; I < static_cast<int>(Silence); ++I)
+    {
+        Run Branch = R;
+        if (!Branch.Choose(static_cast<Answer>(I))) continue;
+        ++Options;
+        Sweep(Branch, Totals);
+    }
+    assert(Options >= 2 && Options <= 4);
+}
+
 int main()
 {
+    unsigned Totals[4]{};
+    Sweep(Run{}, Totals);
+    assert(Totals[1] && Totals[2] && Totals[3]);
+    std::printf("Rule paths: %u / %u / %u\n", Totals[1], Totals[2], Totals[3]);
     Run R;
     assert(R.Grip == 3 && R.Trust == 0 && R.Count() == 0);
     assert(!R.Choose(Silence) && !R.Choose(Broadcast) && !R.Collect(Proof::Letter));

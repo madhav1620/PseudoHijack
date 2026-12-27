@@ -365,6 +365,7 @@ void APHAisleHUD::DrawHUD()
 #if WITH_DEV_AUTOMATION_TESTS
     if (FParse::Param(FCommandLine::Get(),TEXT("PHRowReview"))) return;
 #endif
+    if (Player->Campaign.Active) { DrawCampaign(Player); return; }
     if (Player->Mission.Active())
     {
         DrawMission(Player);

@@ -1,3 +1,5 @@
+> **Current campaign** — The owner approved [Seat 14C](story/Seat14C/README.md) under the title PSEUDO HIJACK. Its prologue, eight chapters and three endings supersede the AAJ-406 story, schedule and Tara test below. Human playtesting is pending. Retain technical budgets and phase approval requirements.
+
 # Pseudo Hijack | Production plan
 Gates 1.9 and 1 approved · 19 December 2026 baseline · [GDD](GDD.md) · [Decisions](adr/README.md) · [Scope](CUTLIST.md)
 
