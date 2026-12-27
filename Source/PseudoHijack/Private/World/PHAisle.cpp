@@ -25,6 +25,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
     TMap<uint32,TArray<FTransform>> Batches;
     constexpr uint32 Solid=0x1000000, Round=0x2000000, Glow=0x4000000, Occluder=0x8000000;
     constexpr uint32 Navy=0x203754, Mist=0xa4b5c6, Ink=0x111b2a, Brass=0xf5ad50, Steel=0x52647b;
+    constexpr uint32 Carpet=0x203755; // its own batch, so the pack material reaches only the aisle floor
     constexpr uint32 Proxy=0x10000000;
     const auto* Mode=World->GetAuthGameMode<APHGameMode>();
     const bool Furnished=Mode && Mode->CabinSeat && Mode->CabinArm && Mode->CabinBay;
@@ -56,7 +57,7 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
         Box(Glow|0x78b9ef,MidX,Edge(317),387,Length,8,6);
         Box(Glow|0xffcd86,MidX,Edge(337),314,Length,5,3);
         Box(Glow|0x8cc7ef,MidX,Edge(91),376,Length,5,4);
-        Box(Navy,MidX,Lane,.3,Length,228,.5);
+        Box(Carpet,MidX,Lane,.3,Length,228,.5);
         for (int S : {-1,1})
         {
             Box(Brass,MidX,Lane+S*102,.8,Length,2,.4);
@@ -303,6 +304,14 @@ AActor* Aisle::Build(UWorld* World,bool Lab,TArray<FVector>& Seats)
             Mesh->RegisterComponent();
             continue;
         }
+        if (Finish==Carpet)
+            if (auto* Aisle=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/PHPack/Materials/MIR_PH_AisleCarpet.MIR_PH_AisleCarpet")))
+            {
+                Mesh->SetMaterial(0,Aisle);
+                Mesh->AddInstances(Pair.Value,false);
+                Mesh->RegisterComponent();
+                continue;
+            }
         auto* Material = Mesh->CreateDynamicMaterialInstance(0,Paint);
         auto Tint = FLinearColor::FromSRGBColor(FColor(Finish|0xff000000));
         Material->SetVectorParameterValue(TEXT("Color"),Tint*((Finish&Glow) ? 12.f : 1.f));
