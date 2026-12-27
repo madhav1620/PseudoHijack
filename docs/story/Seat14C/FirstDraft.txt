@@ -1,0 +1,181 @@
+SEAT 14C: A Choice-Driven Hijack Thriller
+Game script, first draft
+The story in short
+Arjun Rathore, 38, works for a government security wing. Three years ago his wife Meera and his seven-year-old daughter Anvi died when Flight 208 was hijacked. He still buys two extra movie tickets by mistake. Now his boss, Director Raghav Sen, says the man behind it has surfaced in Guwahati, and puts him on Vayu Air 417.
+What Arjun doesn’t know: Sen planned Flight 208. He planned this one too. And Arjun is meant to die on it and take the blame.
+Characters
+Arjun: quiet, sharp, barely sleeping. Carries a licensed pistol and a child’s blue hairclip.
+Director Sen: warm, fatherly, always offering peppermints. He paid for Meera and Anvi’s funeral.
+Naina: senior air hostess. Funny, tired, braver than she thinks.
+Sara: second air hostess and secretly a hijacker. Her father, Captain D’Souza, was blamed for Flight 208. She thinks Arjun signed the report that ruined him.
+Captain Iqbal Mirza: 58, two months from retirement, jokes when scared.
+First Officer Rohan: 26, nervous, texts his mother before every takeoff.
+Bhairav: hijack leader. Polite until he isn’t.
+Jaggu: laughs at the wrong moments. The cruel one.
+Feroz: silent, counts everything.
+Chotu: 19, shaking, in far too deep.
+Mr. Kohli: an accountant hugging his laptop bag.
+Pihu: a girl in 14D, wearing a blue hairclip.
+How choices work
+The game tracks four hidden things.
+Grip (starts at 3, maximum 5): Arjun’s hold on reality. At 1 or less, hallucinations take over the controls.
+Trust (starts at 0): what Sara thinks of him.
+Evidence (6 pieces, E1 to E6): proof against the mastermind.
+Lives: who survives. It changes the epilogue.
+Every major choice has a 7 second timer. Silence is also a choice.
+Prologue: Window Seat
+CUTSCENE. A kitchen. Morning. Anvi is drawing a plane with far too many windows.
+ANVI: Papa, this one is you. You’re in the window.
+ARJUN: I’m not even going with you.
+ANVI: So? You can still be in the window.
+The kettle screams. The sound stretches into an emergency alarm. Arjun wakes on his bathroom floor, three years later. His phone says SEN.
+SEN: Did you sleep?
+ARJUN: A bit.
+SEN: Liar. Listen. We found him. The man from 208. Flight leaves at six.
+Chapter 1: Gate 9 (15 min)
+Sen meets Arjun at the airport and hands him a boarding pass for 14C. He rattles his peppermint tin.
+SEN: Small losses, big country. We carry on, beta.
+Players explore the gate. They can talk to Pihu, watch Feroz counting passengers, or notice Jaggu shoving a cleaner.
+CHOICE: Three men keep looking at each other.
+Report it to Sen. Sen says, “You’re seeing ghosts again.” Grip -1. Bhairav gets a text and watches you all flight.
+Watch quietly. You learn their seat numbers, which helps in Chapter 4.
+Confront Jaggu. “Problem, hero?” A scuffle. Airport police take your spare magazine.
+E1: Turn the boarding pass over. It was printed four days ago. Sen said the tip came last night.
+Chapter 2: Seat 14C (20 min)
+Takeoff. Cockpit chatter plays over the engines.
+ROHAN: Sir, my mother says today is a bad day for travel.
+MIRZA: Your mother says that about Tuesdays, Fridays and any day you don’t call her.
+Naina and Sara work the trolley.
+NAINA: Tea, coffee, or something that tastes like neither?
+Sara looks at Arjun a second too long.
+SARA: You’re Mr. Rathore. You don’t take sugar.
+He never told her that.
+CHOICE:
+“Do I know you?” “No. But you should.” Trust +1.
+Smile and say nothing. She slips a napkin under your cup.
+Demand to know how she knows. Trust -1. Bhairav notices.
+PUZZLE (medium): The Napkin. It reads GR QRW VWDQG. Under it: “Three years is a long time. Go back.” Move each letter three places back. Answer: DO NOT STAND.
+Pihu drops her blue hairclip. Arjun picks it up and she is Anvi.
+ANVI: Papa, why didn’t you come?
+CHOICE:
+Answer her. Grip -1. The whole cabin hears you talking to nobody.
+Press the hairclip into your palm and count to five. A breathing mini-game. Success gives Grip +1.
+Chapter 3: Masks (20 min)
+CUTSCENE. 20,000 feet. The seatbelt sign dings twice. Five seconds of nothing. Then four men pull cloth over their faces and stand.
+BHAIRAV: Sit down. Heads down. This plane is ours now.
+JAGGU: (laughing) You heard him, you bastards! Phones in the bag! Uncle, you want to die for a Nokia? Saala.
+Naina freezes, then steps in front of an old lady. Bhairav bangs on the cockpit door with a pistol at her head.
+MIRZA: (over interphone) Naina, are you hurt?
+NAINA: Don’t open it, Captain. Please don’t.
+BHAIRAV: Ten. Nine. Eight.
+Mirza opens it.
+BHAIRAV: Turn south. Kharsa airstrip.
+MIRZA: Kharsa has been closed for years. There’s grass on the runway.
+BHAIRAV: Then land on the fucking grass.
+Jaggu reaches Mrs. Bedi and yanks at her wedding chain.
+CHOICE: Your hand is on your pistol.
+Draw now. A very hard shootout. A stray round hits a window and a passenger dies. Grip -1.
+Stay down. Jaggu takes the chain. Mrs. Bedi looks at you and knows you could have helped. Nothing else is lost.
+Distract him with a fake heart attack. A timed acting mini-game. Success saves the chain and Naina palms you the trolley key. Failure earns a broken rib and slower movement.
+E2: Feroz drops his seating list. 14C is circled. Somebody knew where you’d sit.
+Chapter 4: The Turn (25 min)
+Stealth chapter. Arjun asks to use the toilet, with Chotu escorting.
+PUZZLE (easy): The Trolley. A three-digit lock. A sticker says “Today’s flight, backwards.” Answer: 714. Inside are zip ties, a torch and a crew phone.
+PUZZLE (medium): Who has the trigger? Bhairav claims there is a bomb. You overhear three lines, and only one is true.
+Chotu: “Jaggu has the trigger.”
+Jaggu: “I don’t have it.”
+Feroz: “Chotu doesn’t have it.”
+Answer: Chotu has it.
+Now Chotu is alone with you, crying behind his mask.
+CHOTU: They said nobody dies. They said it’s only for money, bhai.
+CHOICE:
+Talk to him. “What’s your mother’s name?” He hands over the trigger. It’s empty plastic. He survives.
+Knock him out. Quiet mini-game. You get his radio.
+Put the gun to his head. “Move and you’re dead, you little shit.” Fast, but Trust -1 because Sara sees it.
+E3: Using the radio or Chotu’s help, listen to Bhairav’s satellite phone. A calm voice, and then the rattle of a small tin.
+BHAIRAV: And the man in 14C?
+VOICE: Let him be brave. Dead heroes make very good suspects.
+Chapter 5: Cargo (20 min)
+Sara opens the floor hatch for you.
+SARA: Kohli has a drive. They want it. So do I.
+ARJUN: You’re with them.
+SARA: I’m with my father.
+CHOICE:
+“I never signed that report. Look at the signature.” Trust +2.
+“Your father failed. My family paid.” Trust -2, Grip -1.
+“Help me find out who did sign.” Trust +1.
+PUZZLE (medium-hard): Kohli’s Case. Four digits. His note says:
+All four are different.
+The first is four times the second.
+The third is smaller than the second.
+The fourth is the first minus the second.
+All four add up to 16.
+Answer: 8206.
+E4: The drive shows payments from a government account to Bhairav, dated before both hijacks.
+In the dark, Arjun sees Meera sitting on a suitcase.
+MEERA: You’re not looking for him. You’re looking for a way to have been there.
+CHOICE:
+“Stay with me.” He loses time. Jaggu shoots a passenger upstairs. Grip -1.
+“I couldn’t have saved you.” The first time he’s said it. Grip +2, and no more hallucinations until Chapter 8.
+Chapter 6: Grass Runway (20 min)
+Sen’s voice reaches the cockpit. He orders Bhairav to leave no witnesses. Jaggu shoots Rohan in the shoulder to hurry the landing.
+MIRZA: Look at me, boy. Call your mother after this. I’ll hold the phone.
+CHOICE: One of you has to help land.
+Arjun takes the right seat. A landing mini-game with Mirza talking you through it.
+Send Naina to Rohan and hold the cockpit door. A fight with Jaggu using the trolley, hot coffee and a fire extinguisher.
+After landing, Bhairav aims at Sara.
+CHOICE:
+Shield her. You take a graze. Trust +2.
+Shoot Bhairav. Sara lives only if Trust is already 2 or more, because she ducks on your signal. Otherwise she dies.
+Go for the drive. Sara dies. Trust is gone.
+E5: Mirza hands you the cockpit recording. “I’m old. I forget to switch things off.”
+E6: If Sara lives and Trust is 3 or more, she gives you her father’s letter. It names Sen.
+Chapter 7: The Director’s House (25 min)
+Arjun escapes before Sen’s “rescue team” arrives. That night he walks into Sen’s farmhouse.
+PUZZLE (hard): The Safe. The screen reads OEXPIQ. A photo of Anvi’s drawing sits on top, with four letters of her name circled. Use ANVI as a repeating key: A=0, B=1, up to Z=25. Subtract each key letter from each code letter, going back to Z after A. Answer: ORCHID.
+Inside is Operation Orchid: a plan to stage hijacks so Sen’s department gets more money and more power. Page two has Meera’s seat number. Arjun reads it three times.
+The lights come on. Five guards.
+Balwant: huge. Use the furniture.
+Rekha: knife. Dodge timing.
+The twins, Ravi and Kavi: make them hit each other.
+Thapa: Arjun’s old training partner.
+THAPA: Don’t make me do this, Arjun.
+ARJUN: He killed my daughter.
+CHOICE:
+Show him page two. If you have E4, Thapa turns and holds the door. If not, he fights.
+Fight him. The hardest fight in the game.
+Chapter 8: Peppermint (15 min)
+Sen is in his study, in slippers, pouring two cups of tea.
+SEN: I didn’t know they’d be on that flight.
+ARJUN: You saw the list.
+(Long pause. The tin rattles.)
+SEN: ...Yes. I saw it.
+ARJUN: You held my hand at the cremation, you son of a bitch.
+SEN: And I meant it. Small losses, beta.
+Anvi stands behind Sen’s chair.
+FINAL CHOICE:
+Lower the gun and broadcast everything.
+Shoot him.
+Take his deal: silence, in exchange for a new life.
+The three endings
+Check these from top to bottom.
+What the player did
+Ending
+Shot Sen or took the deal
+2
+Broadcast with 4 or more Evidence, Sara alive with Trust 3+, and Grip 2+
+1
+Broadcast with fewer than 3 Evidence
+2
+Broadcast in any other case
+3
+Ending 1: Window Seat
+Sen is arrested live on television. Sara clears her father’s name. Weeks later Arjun boards a flight. The seat beside him is empty, and for once it just looks empty. He puts the hairclip away and asks Naina for tea. No sugar.
+Ending 2: Small Losses
+The story dies. If Arjun shot Sen, the news calls Sen a martyr and Arjun a madman. If he took the deal, he lives by the sea and can’t sleep. If the proof was weak, Sen simply smiles and walks out. In the last shot, someone new receives a boarding pass for 14C.
+Ending 3: Last Transmission
+The upload needs ninety seconds. A wounded guard fires, or Sen does. Arjun holds the cable in place while the bar crawls. 97. 98. He hears a kettle. 100.
+The kitchen. Morning.
+ANVI: See? I told you. You’re in the window.
+Play time
+The chapters are planned at about 160 minutes for one run, including exploring, fights and retries. These are design targets, so test them with real players.
