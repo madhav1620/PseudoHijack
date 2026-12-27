@@ -186,6 +186,17 @@ float PHUi::FPen::Prompt(const TCHAR* Key,const TCHAR* Pad,const FString& Label,
     return X+8+Text(Label,X+4,Y+8,22,Tint,EFont::HudSemiBold,EAlign::Left,0,Tint.GetLuminance()>.5f)+28;
 }
 
+float PHUi::FPen::PromptWidth(const TCHAR* Key,const TCHAR* Pad,const FString& Label) const
+{
+    float X=36+Measure(Label,22,EFont::HudSemiBold);
+    for (const FString& Name : {FString(TEXT("T_KEY_"))+Key,FString(TEXT("T_PAD_"))+Pad})
+    {
+        const auto* Art=Texture(*Name);
+        X+=(Art ? 42.f*Art->GetSizeX()/Art->GetSizeY() : 42.f)+4;
+    }
+    return X;
+}
+
 void PHUi::FPen::Minimap(const TCHAR* Plan,FVector2D Centre,float X,float Y,float Side,float Zoom) const
 {
     Image(TEXT("T_HUD_MinimapBase"),X,Y,Side,Side);

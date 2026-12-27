@@ -2,6 +2,7 @@
 #include "World/PHCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
@@ -42,7 +43,8 @@ namespace
     bool InputTest14()
     {
 #if WITH_DEV_AUTOMATION_TESTS
-        return FApp::IsUnattended() && FParse::Param(FCommandLine::Get(),TEXT("PH14Input"));
+        return FApp::IsUnattended() && (FParse::Param(FCommandLine::Get(),TEXT("PH14Input")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("PH14Menu")));
 #else
         return false;
 #endif
@@ -111,9 +113,17 @@ void FPHCampaign::Begin(APHCharacter* Player,AActor* Rig)
     FParse::Value(FCommandLine::Get(),TEXT("PH14Test="),Test);
 #endif
     Active=true;
+    if (!Test && FFileHelper::LoadFileToString(Furthest,*ProgressFile()))
+    {
+        if (!Furthest.RemoveFromStart(TEXT("14C.1|")) || Furthest.Len()>=Script.Num() || !(Reached=ReachIn(Furthest))) Furthest.Reset();
+    }
     Enter(-1);
+    const bool MenuTest=InputTest14() && FParse::Param(FCommandLine::Get(),TEXT("PH14Menu"));
+    if (MenuTest || !FApp::IsUnattended()) OpenMenu();
+    else Started=true;
 #if WITH_DEV_AUTOMATION_TESTS
-    if (InputTest14())
+    if (MenuTest) RunMenuTest();
+    else if (InputTest14())
     {
         auto* PC=CastChecked<APlayerController>(Pawn->GetController());
         FTimerHandle Handle;
@@ -154,6 +164,14 @@ void FPHCampaign::Enter(int PreviousChapter)
         Pawn->SetActorLocationAndRotation(FVector(X[Ch],Lane14(Ch),94),FRotator(0,180,0));
         Pawn->GetController()->SetControlRotation(FRotator(-12,180,0));
         UE_LOG(LogTemp,Display,TEXT("PH14 chapter=%d"),Ch);
+        if (Ch>Reached)
+        {
+            // Chapter select replays this record, so unlocks survive without a manual save.
+            Reached=Ch;
+            Furthest=Record;
+            if (!Test && (!FApp::IsUnattended() || InputTest14()))
+                FFileHelper::SaveStringToFile(TEXT("14C.1|")+Furthest,*ProgressFile());
+        }
     }
     if (Sara.IsValid()) Sara->SetVisibility(Ch==2,true);
     Echo=Walking() && Story.Grip<=1 && !Story.HallucinationsSuppressed && Ch<8;
@@ -243,30 +261,49 @@ void FPHCampaign::Save()
     Flash(Ok?TEXT("Checkpoint saved."):TEXT("Unable to save checkpoint."));
 }
 
-void FPHCampaign::Restore()
+bool FPHCampaign::HasCheckpoint() { return IFileManager::Get().FileExists(*Slot14()); }
+
+FString FPHCampaign::ProgressFile()
+{
+    return FPaths::ProjectSavedDir()/(InputTest14()?TEXT("Seat14C-Progress-QA.txt"):TEXT("Seat14C-Progress.txt"));
+}
+
+bool FPHCampaign::Restore()
 {
     FString Data;
     if (!FFileHelper::LoadFileToString(Data,*Slot14()) || !Data.RemoveFromStart(TEXT("14C.1|")) || Data.Len()>=Script.Num())
-    { Flash(TEXT("No compatible Seat 14C checkpoint.")); return; }
+    { Flash(TEXT("No compatible Seat 14C checkpoint.")); return false; }
+    if (!Load(Data)) { Flash(TEXT("Checkpoint unreadable.")); return false; }
+    Flash(TEXT("Checkpoint restored."));
+    return true;
+}
+
+bool FPHCampaign::Load(const FString& Data,int StopAt)
+{
+    // Replays recorded answers. StopAt ends the replay at the first beat of that chapter.
     FPHCampaign Copy=*this;
     Copy.Index=Copy.Focus=Copy.SilenceMask=0;
     Copy.Story={};
     int Anchor=0;
+    FString Used;
     for (TCHAR Code : Data)
     {
-        if (Copy.Walking()) Anchor=Copy.Current().Value;
         const int Ch=Copy.Current().Chapter;
-        if (!Copy.Apply(Code-'0')) { Flash(TEXT("Checkpoint unreadable.")); return; }
+        if (Ch==StopAt) break;
+        if (Copy.Walking()) Anchor=Copy.Current().Value;
+        if (!Copy.Apply(Code-'0')) return false;
+        Used.AppendChar(Code);
         if (Copy.Current().Chapter!=Ch) Anchor=0;
     }
+    if (StopAt>=0 && Copy.Current().Chapter!=StopAt) return false;
     Story=Copy.Story;
     Index=Copy.Index;
     Focus=Copy.Focus;
     SilenceMask=Copy.SilenceMask;
-    Record=Data;
+    Record=Used;
     Enter(-1);
     if (Anchor) Pawn->SetActorLocation(FVector(Anchor,Lane14(Current().Chapter),94));
-    Flash(TEXT("Checkpoint restored."));
+    return true;
 }
 
 void FPHCampaign::Tick(float Dt)
@@ -281,15 +318,18 @@ void FPHCampaign::Tick(float Dt)
         Key(EKeys::Four)||Key(EKeys::Gamepad_LeftShoulder) ? 4 : 0;
     NoticeTime-=Dt;
     if (Key(EKeys::F1)||Key(EKeys::Gamepad_RightThumbstick)) { Assist=!Assist; Journal=false; return; }
-    if (Key(EKeys::Tab)||Key(EKeys::Gamepad_DPad_Up)) { Journal=!Journal; Assist=false; return; }
+    if (!Assist && !Journal && Screen!=EScreen::Play) { TickScreen(); return; }
+    if (Screen==EScreen::Play && (Key(EKeys::Tab)||Key(EKeys::Gamepad_DPad_Up))) { Journal=!Journal; Assist=false; return; }
     if (Paused())
     {
-        if (Action || Key(EKeys::Q)) Assist=Journal=false;
+        if (Action || Key(EKeys::Q) || Key(EKeys::Escape) || Key(EKeys::Gamepad_LeftTrigger)) Assist=Journal=false;
         else if (Assist && N==1) Untimed=!Untimed;
         else if (Assist && N==2) Large=!Large;
         else if (Assist && N==3) Gentle=!Gentle;
         return;
     }
+    if (Key(EKeys::Escape)||Key(EKeys::Gamepad_Special_Left)) { OpenMenu(); return; }
+    if (Key(EKeys::M)||Key(EKeys::Gamepad_LeftThumbstick)) { Show(EScreen::Map); return; }
     if (Echo) { if (Action) Echo=false; return; }
     if (Key(EKeys::F5)||Key(EKeys::Gamepad_DPad_Left)) { Save(); return; }
     if (Key(EKeys::F9)||Key(EKeys::Gamepad_DPad_Right)) { Restore(); return; }
@@ -299,7 +339,7 @@ void FPHCampaign::Tick(float Dt)
     {
         if (Key(EKeys::R)||Key(EKeys::Gamepad_Special_Right))
         {
-            Story={}; Index=Focus=SilenceMask=0; Record.Reset(); Enter(-1);
+            NewStory();
         }
         return;
     }

@@ -23,6 +23,84 @@ namespace
         for (const auto& I : Items) X=P.Prompt(I.Get<0>(),I.Get<1>(),I.Get<2>(),X,Y,Tint);
     }
 
+    // Right edge anchored, so the row keeps clear of the frame at every aspect ratio.
+    void KeysRight(const FPen& P,std::initializer_list<TTuple<const TCHAR*,const TCHAR*,const TCHAR*>> Items,float Right,float Y,FLinearColor Tint)
+    {
+        float X=Right+28;
+        for (const auto& I : Items) X-=P.PromptWidth(I.Get<0>(),I.Get<1>(),I.Get<2>());
+        Keys(P,Items,X,Y,Tint);
+    }
+
+    void DrawMenu(const FPen& P,const FPHCampaign& M)
+    {
+        P.Cover(TEXT("Menu"));
+        P.Image(TEXT("T_UI_HeroShade"),0,0,1920,P.Height);
+        P.Image(TEXT("T_UI_Logo_Dark"),118,118,840,252);
+        const TCHAR* Items[]={TEXT("Continue"),M.Sure?TEXT("Lose this run?"):TEXT("New story"),TEXT("Chapters"),TEXT("Options"),TEXT("Quit")};
+        for (int32 I=0; I<FPHCampaign::MenuItems; ++I)
+        {
+            const FBox2f B=FPHCampaign::MenuBox(I);
+            const bool Focus=I==M.Cursor, Locked=I==0 && !M.CanContinue;
+            const float X=B.Min.X,Y=B.Min.Y,W=B.GetSize().X+(Focus?32:0),H=B.GetSize().Y;
+            P.Panel(Locked?TEXT("T_UI_Tile_Locked"):Focus?TEXT("T_UI_Tile_Focus"):TEXT("T_UI_Tile_Idle"),X-24,Y-24,W+48,H+48);
+            if (Focus) P.Panel(TEXT("T_UI_FocusBrackets"),X-26,Y-26,W+52,H+52);
+            P.Text(Items[I],X+24,Y+17,25,Locked?Quiet:White,EFont::MenuMedium,EAlign::Left,W-48);
+        }
+        Keys(P,{{TEXT("E"),TEXT("X"),M.Sure?TEXT("Start again"):TEXT("Select")}},140,P.Height-100,Ink);
+        if (M.Sure) P.Text(TEXT("Move away to keep playing."),140,P.Height-150,22,Ink,EFont::MenuRegular);
+    }
+
+    void DrawChapters(const FPen& P,const FPHCampaign& M)
+    {
+        const TCHAR* Art[]={TEXT("Ch00_WindowSeat"),TEXT("Ch01_Gate9"),TEXT("Ch02_Seat14C"),TEXT("Ch03_Masks"),TEXT("Ch04_TheTurn"),
+            TEXT("Ch05_Cargo"),TEXT("Ch06_GrassRunway"),TEXT("Ch07_DirectorsHouse"),TEXT("Ch08_Peppermint")};
+        P.Cover(TEXT("MenuSoft"));
+        P.Image(TEXT("T_UI_FrostOverlay"),0,0,P.Width,P.Height);
+        P.Text(TEXT("Chapters"),140,70,84,Ink,EFont::MenuLight);
+        P.Panel(TEXT("T_UI_TitleRule_Dark"),140,206,1640,12);
+        for (int32 I=0; I<9; ++I)
+        {
+            const FBox2f B=FPHCampaign::ChapterBox(I);
+            const float X=B.Min.X,Y=B.Min.Y,W=B.GetSize().X,H=B.GetSize().Y;
+            const bool Open=I<=M.Reached, Focus=I==M.Cursor;
+            P.Image(*FString::Printf(TEXT("T_UI_%s%s"),Art[I],Open?TEXT(""):TEXT("_Locked")),X,Y,W,H);
+            if (Focus) P.Image(TEXT("T_UI_ChapterEdge_Focus"),X,Y,W,H);
+            if (!Open) { P.Image(TEXT("T_UI_Lock"),X+226,Y+52,42,42); continue; }
+            P.Image(TEXT("T_UI_ChapterLabel"),X-20,Y+136,330,46,Focus?Monsoon:FLinearColor(.9f,.93f,.94f));
+            P.Text(Titles[I],X+16,Y+145,23,Focus?White:Ink,EFont::MenuMedium,EAlign::Left,250);
+        }
+        const bool Open=M.Cursor<=M.Reached;
+        P.Text(Open?TEXT("Starts here with the choices you made before it."):TEXT("Reach this chapter in the story to unlock it."),140,P.Height-92,24,Ink,EFont::MenuRegular,EAlign::Left,1000);
+        KeysRight(P,{{TEXT("E"),TEXT("X"),TEXT("Play chapter")},{TEXT("Q"),TEXT("LT"),TEXT("Back")}},1780,P.Height-100,Ink);
+    }
+
+    void DrawFloorPlan(const FPen& P,const FPHCampaign& M,const APHCharacter* Player)
+    {
+        const int32 Ch=M.Current().Chapter;
+        const FString Plan=PlanName(Ch);
+        const FVector2D Size=PlanSize(Ch);
+        const float K=FMath::Min(1840/Size.X,690/Size.Y),C=P.Width/2,X=C-Size.X*K/2,Y=190;
+        P.Rect(0,0,P.Width,P.Height,FLinearColor(.0012f,.0018f,.0024f,.97f));
+        P.Text(Titles[Ch],96,60,44,White,EFont::MenuLight);
+        P.Image(*Plan,X,Y,Size.X*K,Size.Y*K);
+        P.Image(*Plan.Replace(TEXT("_Plan"),TEXT("_Labels")),X,Y,Size.X*K,Size.Y*K);
+        auto Mark=[&](const TCHAR* Name,const FVector& World,float Side,float Turn)
+        {
+            const FVector2D At=ToPlan(Ch,World)*K;
+            P.Image(Name,X+At.X-Side/2,Y+At.Y-Side/2,Side,Side,White,Turn);
+        };
+        P.Image(TEXT("T_HUD_Map_Player"),96,934,38,38);
+        P.Text(TEXT("You"),144,940,22,Mist,EFont::HudSemiBold);
+        if (M.Walking())
+        {
+            Mark(TEXT("T_HUD_Map_Goal"),M.Goal,40,0);
+            P.Image(TEXT("T_HUD_Map_Goal"),226,934,38,38);
+            P.Text(M.Current().Body,274,940,22,Mist,EFont::HudSemiBold,EAlign::Left,1100);
+        }
+        Mark(TEXT("T_HUD_Map_Player"),Player->GetActorLocation(),48,Player->GetActorRotation().Yaw+90);
+        KeysRight(P,{{TEXT("M"),TEXT("LS_Click"),TEXT("Close")}},P.Width-64,P.Height-84,White);
+    }
+
     void DrawCaseFile(const FPen& P,const FPHCampaign& M)
     {
         P.Rect(0,0,P.Width,P.Height,FLinearColor(.004f,.008f,.014f,.72f));
@@ -106,7 +184,12 @@ void APHAisleHUD::DrawCampaign(APHCharacter* Player)
     const float W=P.Width,H=P.Height,C=W*.5f;
     if (M.Paused())
     {
-        if (M.Journal) DrawCaseFile(P,M); else DrawAccessibility(P,M);
+        if (M.Assist) DrawAccessibility(P,M);
+        else if (M.Journal) DrawCaseFile(P,M);
+        else if (M.Screen==FPHCampaign::EScreen::Menu) DrawMenu(P,M);
+        else if (M.Screen==FPHCampaign::EScreen::Chapters) DrawChapters(P,M);
+        else DrawFloorPlan(P,M,Player);
+        if (!M.Assist && !M.Journal) DrawNotice(P,M);
         return;
     }
     if (B.Type==K::End) { DrawEnding(P,M); DrawNotice(P,M); return; }
@@ -127,7 +210,8 @@ void APHAisleHUD::DrawCampaign(APHCharacter* Player)
         P.Text(FString::Printf(TEXT("Chapter %d"),B.Chapter),W-64,40,24,Sky.CopyWithNewOpacity(Title),EFont::MenuMedium,EAlign::Right,0,true);
         P.Text(Titles[B.Chapter],W-64,70,56,White.CopyWithNewOpacity(Title),EFont::MenuLight,EAlign::Right,900,true);
     }
-    else Keys(P,{{TEXT("Tab"),TEXT("DUp"),TEXT("Evidence")},{TEXT("F1"),TEXT("RS_Click"),TEXT("Options")}},W-490,44,White);
+    else KeysRight(P,{{TEXT("M"),TEXT("LS_Click"),TEXT("Map")},{TEXT("Tab"),TEXT("DUp"),TEXT("Evidence")},
+        {TEXT("F1"),TEXT("RS_Click"),TEXT("Options")},{TEXT("Esc"),TEXT("View"),TEXT("Menu")}},W-56,44,White);
     DrawNotice(P,M);
 
     if (M.Walking() && !M.Distracted())
@@ -188,7 +272,14 @@ void APHAisleHUD::DrawCampaign(APHCharacter* Player)
     const EFont Face=M.Distracted()?EFont::Hand:EFont::Hud;
     const TArray<FString> Lines=P.Wrap(Speech,Font,Face,M.Large?1560:1320);
     float Y=H-(Timing?196:Clock?176:Rows?88:104)-Tiers*Tier-Lines.Num()*Step-(Rows?22:0);
-    P.Image(TEXT("T_HUD_BottomShade"),0,Y-150,W,H-Y+150);
+    if (Tiers>2)
+    {
+        // Tall stacks push the caption over the bright cabin, so finish the fade just below its last line.
+        const float End=Y+Lines.Num()*Step+22;
+        P.Image(TEXT("T_HUD_BottomShade"),0,Y-150,W,End-Y+150,FLinearColor(1,1,1,.8f));
+        P.Rect(0,End,W,H-End,FLinearColor(.0015f,.0021f,.0033f,.7f));
+    }
+    else P.Image(TEXT("T_HUD_BottomShade"),0,Y-150,W,H-Y+150);
     if (!Speaker.IsEmpty()) P.Text(Speaker,C,Y-40,27,Sky,EFont::HudSemiBold,EAlign::Centre,0,true);
     for (const FString& Line : Lines) { P.Text(Line,C,Y,Font,White,Face,EAlign::Centre,0,true); Y+=Step; }
     Y+=22;

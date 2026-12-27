@@ -258,7 +258,7 @@ void APHCharacter::Move(const FInputActionValue& Value)
 
 void APHCharacter::Look(const FInputActionValue& Value)
 {
-    if (bTaraView || Intervention.InScene() || Mission.Locked()) return;
+    if (bTaraView || Intervention.InScene() || Mission.Locked() || (Campaign.Active && Campaign.Paused())) return;
     auto R = GetControlRotation();
     auto V = Value.Get<FVector2D>();
     if ((Campaign.Active && Campaign.Gentle) || (Mission.Active() && Mission.Enabled(2))) V*=.6;
@@ -280,6 +280,7 @@ void APHCharacter::Run(const FInputActionValue& Value)
 
 void APHCharacter::Duck()
 {
+    if (Campaign.Active && Campaign.Paused()) return;
     if (Intervention.InScene() || Vaulting() || bTaraView || Mission.Locked() || Gesture.Kind==EPHGesture::Assist) return;
     bCover = false;
     if (bIsCrouched) UnCrouch(); else Crouch();

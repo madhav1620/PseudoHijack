@@ -43,6 +43,7 @@ namespace PHUi
         TArray<FString> Wrap(const FString& Text,float Size,EFont Font,float MaxWidth) const;
         // Key art + pad art + label, e.g. Prompt("E","X","Open the trolley",...). Returns the next X.
         float Prompt(const TCHAR* Key,const TCHAR* Pad,const FString& Label,float X,float Y,FLinearColor Tint=White) const;
+        float PromptWidth(const TCHAR* Key,const TCHAR* Pad,const FString& Label) const;
         // Square crop of a floor plan centred on a map pixel. Zoom is screen design px per map px.
         void Minimap(const TCHAR* Plan,FVector2D Centre,float X,float Y,float Side,float Zoom=.42f) const;
 
